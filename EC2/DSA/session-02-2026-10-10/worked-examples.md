@@ -88,17 +88,33 @@ Start from:
 
 Delete 10, then the right subtree has height 2 and left subtree height 1, so **BF(30)=-1**: *no rotation* is needed. This checks whether you rebalance **only when needed**, not automatically after every deletion.
 
-For a case where deletion *does* trigger a rotation, start with:
+For a case where deletion *does* trigger a rotation, begin with this **valid AVL** (**PRACTICE**):
+
 ```text
-          30
-         /  \
-       20    40
-      /     /  \
-    10     35   50
-                    \
-                     60
+             30
+           /    \
+         20      50
+        /       /  \
+       10      40   60
+              /  \    \
+             35  45    70
 ```
-**Do not treat this second tree as a valid AVL starting state**: its root BF = -1 but its right subtree heights are 3 vs left 2, and some subtrees must be checked; drawing a valid pre-deletion AVL and testing all node balance factors is the intended exercise. The reliable deletion algorithm is in [implementation-algorithms.md](implementation-algorithms.md).
+
+**Before deletion:** left subtree of 30 has height 2, right subtree height 3, so BF(30)=-1. Every subtree also satisfies AVL balance.
+
+**Delete 10:** node 20 becomes a leaf. Left subtree of 30 now has height 1, right remains 3, so BF(30)=-2. At node 50, BF=0. This is the deletion form of the right-heavy case: perform **LEFT_ROTATE(30)**.
+
+```text
+              50
+            /    \
+          30      60
+         /  \       \
+        20   40      70
+            /  \
+           35  45
+```
+
+**After rotation:** BF(30)=-1 and BF(50)=+1. BST ordering is preserved and every node remains AVL-balanced. Remember: unlike AVL insertion, deletion may require rebalancing at additional ancestors.
 
 ## Practice workflow
 For each figure: (1) draw initial tree, (2) follow comparisons, (3) update height and BF bottom-up, (4) identify **first unbalanced ancestor**, (5) apply rotations, (6) confirm inorder traversal stayed sorted, and all BF are valid.
