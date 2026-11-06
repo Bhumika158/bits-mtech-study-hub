@@ -33,3 +33,13 @@ Read next transcript from its start, identify lecture-introduced vs review conte
 2. BST search/insertion/deletion, inorder successor, effects of insertion order.
 3. LL, RR, LR, RL rotations, plus AVL insertion/deletion bottom-up height maintenance.
 4. Do not treat later rank/range/k-d slides as Session 02 covered.
+
+## Deep-reference revision (2026-11-06)
+
+- [Beginner foundations](FOUNDATIONS.md), [45-question FAQ](FAQ.md), and [accuracy log](chapter-04-accuracy-log.md) published.
+- [Session 01 expanded textbook](session-01-2026-10-03/textbook.md) and [full worked exam solutions](session-01-2026-10-03/exam-solutions.md) published.
+- [Session 02 expanded textbook](session-02-2026-10-10/textbook.md) and [full worked exam solutions](session-02-2026-10-10/exam-solutions.md) published.
+- Professor's Bloom filter **number of hashes / bits** open homework is explicitly answered and labeled supplementary.
+- [Runnable, independently reviewed Python reference](reference_code.py) includes AVL insertion, deletion, successor key+value handling, rotations, BST invariants and Bloom parameter formulas. Tested locally with representative rotations and deletions.
+- **Open verification:** Image-only algorithm panels must still be matched line by line to the final corrected slide version. The material is self-contained for studied concepts, but cannot guarantee that every possible examination question is covered.
+- Existing learner assessment remains **Session 01 studied**, **Session 02 not yet self-tested**. Publishing deeper notes does not imply new mastery.
