@@ -1,34 +1,44 @@
-# EC2 — Data Structures and Algorithms Design (SE ZG519 / SS ZG519)
+# EC2 DSA — Self-contained master reference (Chapter 4)
 
-Instructor: Prof. Jay Kamlesh Dave. Chapter 4 slides are a **shared provisional deck**, reused across multiple lectures; the relevant **transcript defines each session's scope**. No separate course syllabus was uploaded.
+**Purpose:** Learn, practise and revise without replaying lecture videos. Content based on the two uploaded session transcripts and provisional shared 118-page Chapter 4 slide PDF; supplementary derivations and corrections are clearly labeled. This repository is **not an official BITS textbook**.
 
-## Session index
+## Begin here
 
-| Session | Date per recording | Coverage | Notes status | Learner progress |
-|---|---|---|---|---|
-| [01](session-01-2026-10-03/master-notes.md) | 2026-10-03 | Dictionary ADT, hash tables, chaining, rehashing, linear/quadratic probing, double hashing, universal hashing | Draft/source-mapped; algorithms added | Studied; answered most questions; application review ongoing |
-| [02](session-02-2026-10-10/master-notes.md) | 2026-10-10 | Bloom filters, BST operations, AVL rotations and introductory insertion/deletion | Draft/source-mapped | Not yet reviewed |
+1. **[Start from fundamentals](FOUNDATIONS.md)** — no prior lecture notes needed: dictionary ADT, array/tree terminology, complexity, hashing and probability.
+2. **[Session 01 full textbook — Dictionary ADT & hashing](session-01-2026-10-03/textbook.md)** — collision handling, chaining, rehashing, all open-addressing methods, universal hashing.
+3. **[Session 01 full exam solutions](session-01-2026-10-03/exam-solutions.md)** — key-by-key traced table operations, tombstones, quadratic coverage, universal hashing and amortized resizing.
+4. **[Session 02 full textbook — Bloom, BST and AVL](session-02-2026-10-10/textbook.md)** — definitions, search/insert/delete, rotations, worked analysis, and **complete Bloom sizing homework derivation**.
+5. **[Session 02 full exam solutions](session-02-2026-10-10/exam-solutions.md)** — Bloom bit patterns and sizing, BST three deletion cases, AVL rotations and deletion.
+6. **[Runnable reference code](reference_code.py)** — Python AVL dictionary with tested rotations/unique-key insert/deletion and Bloom design formulas.
+7. **[Accuracy and corrections register](chapter-04-accuracy-log.md)** — slide-40 hashing correction, AVL diagram missing node, copied-successor-value fix, source version checks.
+8. **[Living Chapter 4 progress tracker](chapter-04-progress.md)** — what the actual lectures covered versus what's still deferred.
 
-**Date caution:** User called Session 02 Oct 9; the transcript records Oct 10 and a duration of 1h 39m 7s. Correct the directory date if authoritative class scheduling evidence establishes a different date.
+## Session source files and compact revision
 
-**Chapter progress:** [Chapter 4 coverage tracker](chapter-04-progress.md). AVL is explicitly **planned for review in the next lecture**. Rank/range and k-d trees are not covered yet despite appearing in the same deck.
+| Session | Recording date | Topics | Additional references |
+|---|---|---|---|
+| [01](session-01-2026-10-03/textbook.md) | Oct 3, 2026 | Dictionary, hash table, chaining, load factor, rehashing, linear/quadratic/double probing, universal hashing | [Pseudocode](session-01-2026-10-03/implementation-algorithms.md) · [Revision sheet](session-01-2026-10-03/revision-sheet.md) · [Original sources](session-01-2026-10-03/sources.md) · [Audit](session-01-2026-10-03/coverage-audit.md) |
+| [02](session-02-2026-10-10/textbook.md) | Oct 10, 2026* | Bloom filters, BST, AVL introduction | [Pseudocode](session-02-2026-10-10/implementation-algorithms.md) · [Revision sheet](session-02-2026-10-10/revision-sheet.md) · [Original sources](session-02-2026-10-10/sources.md) · [Audit](session-02-2026-10-10/coverage-audit.md) |
 
-## Session 01 resources
+*User described the lecture as Oct 9, but recording metadata says Oct 10. This is recorded in the provenance log.
 
-[Sources](session-01-2026-10-03/sources.md) · [Master notes](session-01-2026-10-03/master-notes.md) · [Implementation algorithms](session-01-2026-10-03/implementation-algorithms.md) · [Walkthroughs](session-01-2026-10-03/algorithm-walkthroughs.md) · [Practice](session-01-2026-10-03/practice-questions.md) · [Revision](session-01-2026-10-03/revision-sheet.md) · [Audit](session-01-2026-10-03/coverage-audit.md)
+### Recommended learning route for a first-time reader
 
-## Session 02 resources
+- **Understand:** Read one textbook section at a time and explain it aloud without looking.
+- **Trace:** Write out a hash table or BST/AVL tree operation on paper.
+- **Implement:** Follow the session algorithm reference and run the test code.
+- **Practise:** Answer exam questions *without* reading the solutions, then check your reasoning against the full answer.
+- **Revise:** Use short revision sheets and return to flagged weak areas.
 
-[Sources](session-02-2026-10-10/sources.md) · [Master notes](session-02-2026-10-10/master-notes.md) · [Implementation algorithms](session-02-2026-10-10/implementation-algorithms.md) · [Worked examples](session-02-2026-10-10/worked-examples.md) · [Practice](session-02-2026-10-10/practice-questions.md) · [Revision](session-02-2026-10-10/revision-sheet.md) · [Audit](session-02-2026-10-10/coverage-audit.md)
+### Status and boundaries
 
-## Revision procedure
+| Item | State |
+|---|---|
+| Foundation explanations and Session 01–02 deep study guides | **Published** |
+| Implementation reference and two full worked-solution sets | **Published** |
+| Professor's Bloom-filter open homework (choose m and k) | **Answered with derivation; explicitly supplementary** |
+| Original image-only diagrams matched line-by-line to the *final* updated lecture slide version | **Still requires updated slides / verification** |
+| Session 02 AVL mastery | Introduced; professor promised next-session review |
+| Rank/range and k-d trees | Present later in shared deck but **not established as taught in first two sessions** |
 
-1. Study master notes; reference slide pages when a diagram is important.
-2. Work through implementation pseudocode and worked examples.
-3. Answer questions without notes; mark confusing topics.
-4. Review revision sheet and update learning status.
-5. Never mark source material verified until unresolved visual/examples are checked.
-
-## Storage
-
-Keep university original transcripts, recordings, slides and notebooks in private access-controlled storage, not public Git. Link original locations when available. Preserve original versions when updated slides arrive.
+**Accuracy policy:** Source-supported, supplementary, and unresolved are separately labeled. Please report any discrepancies as issues for the next revision rather than losing them in old chats. The original lecture videos and university deck stay outside GitHub in access-controlled storage.
