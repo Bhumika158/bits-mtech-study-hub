@@ -10,8 +10,9 @@
 4. **[Session 02 full textbook — Bloom, BST and AVL](session-02-2026-10-10/textbook.md)** — definitions, search/insert/delete, rotations, worked analysis, and **complete Bloom sizing homework derivation**.
 5. **[Session 02 full exam solutions](session-02-2026-10-10/exam-solutions.md)** — Bloom bit patterns and sizing, BST three deletion cases, AVL rotations and deletion.
 6. **[Runnable reference code](reference_code.py)** — Python AVL dictionary with tested rotations/unique-key insert/deletion and Bloom design formulas.
-7. **[Accuracy and corrections register](chapter-04-accuracy-log.md)** — slide-40 hashing correction, AVL diagram missing node, copied-successor-value fix, source version checks.
-8. **[Living Chapter 4 progress tracker](chapter-04-progress.md)** — what the actual lectures covered versus what's still deferred.
+7. **[45-question concept FAQ](FAQ.md)** — common beginner misconceptions, exam traps and answers.
+8. **[Accuracy and corrections register](chapter-04-accuracy-log.md)** — slide-40 hashing correction, AVL diagram missing node, copied-successor-value fix, source version checks.
+9. **[Living Chapter 4 progress tracker](chapter-04-progress.md)** — what the actual lectures covered versus what's still deferred.
 
 ## Session source files and compact revision
 
