@@ -499,3 +499,314 @@ Time: **O(k)** hash calculations/bit operations for each insert or query (assumi
 **Exam traps:** “Possibly present” is not “definitely present.” **Number of hash functions (k) is not the same thing as number of keys (n).** More hashes are not always better. Deletion isn't safe by clearing bits. Bloom is a probabilistic prefilter, not a replacement for exact storage.
 
 ---
+
+## 4.5 Binary Search Trees (BST) — use ordering instead of hashing [Lecture: pp. 53–71]
+
+### 4.5.1 Why a tree at all?
+
+A hash table is excellent for **known-key** lookup, but doesn't ordinarily preserve keys in sorted order. A BST keeps keys **ordered by their position in a binary tree**. It can support exact-key search and sorted traversal.
+
+A **binary tree** allows at most two children per node. A **BST** has a stronger recursive rule: for **every node**, all keys *anywhere* in its **left subtree** are smaller, and all keys *anywhere* in its **right subtree** are larger. Assume keys are unique (the dictionary policy used in these lectures). Checking only immediate children is insufficient.
+
+Consider this tree formed by inserting 50,30,70,20,40,60,80:
+
+~~~text
+              50
+           /      \
+         30        70
+        /  \      /  \
+      20    40   60   80
+~~~
+
+At node 50, **all** of {20,30,40} are less than 50, and **all** of {60,70,80} are greater. At 30, 20<30<40, and similarly for node 70.
+
+**Terminology:** 50=root; 20,40,60,80=leaves; 30 is parent of 20 and 40; the subtree rooted at 30 contains {30,20,40}; the height of root is 3 under our height convention.
+
+### 4.5.2 Search — make exactly one left/right decision per node
+
+Search for **25**:
+
+1. Compare with root 50. Since 25<50, go left to 30 (discard 50's right subtree).
+2. At 30, 25<30, go left to 20.
+3. At 20, 25>20, so go right. That child is NULL.
+4. Return NOT_FOUND.
+
+We visited only 50→30→20, not every node in the tree. Search cost depends on path length (height), not simply total nodes.
+
+~~~text
+BST_SEARCH(root,key):
+    current = root
+    while current != NULL:
+        if key == current.key: return current.value
+        if key < current.key: current = current.left
+        else: current = current.right
+    return NOT_FOUND
+~~~
+
+### 4.5.3 Insert — follow the same comparisons
+
+Insert **25** in the example:
+
+- At 50, go left; at 30, go left; at 20, go right.
+- The right child of 20 is NULL; create new node 25 and connect it there.
+- The new node satisfies every ancestor's restrictions: 25>20, 25<30, 25<50.
+
+~~~text
+BST_INSERT(root,key,value):
+    if root == NULL: return NEW_NODE(key,value)
+    if key < root.key: root.left = BST_INSERT(root.left,key,value)
+    else if key > root.key: root.right = BST_INSERT(root.right,key,value)
+    else: return DUPLICATE_KEY   # no second copy of the key
+    return root
+~~~
+
+For executable recursion, implementations need a consistent duplicate-key return type or exception rather than plugging DUPLICATE_KEY into a child pointer. The pseudocode emphasizes the decision logic, not an exact programming-language API.
+
+### 4.5.4 Delete — understand three distinct cases
+
+**Case A: Node has no children (leaf).** Remove its parent link. For example, delete leaf 20 from the original tree; 30.left becomes NULL.
+
+**Case B: Node has one child.** Connect its only child directly to the deleted node's parent. If 30 has only child 40 after deleting 20, deleting 30 makes 50.left point to 40. This preserves the relative ordering.
+
+**Case C: Node has two children.** You cannot simply erase the node, because both subtrees must remain correctly attached.
+
+Take the **original** example and delete root **50** (two children):
+1. Go to its right subtree, rooted at 70.
+2. Find that subtree's **smallest key**: follow left links from 70 to 60. So the **inorder successor is 60**.
+3. Copy **both key and associated value** from 60 into the old 50 node.
+4. Remove the original 60 node from its previous location.
+5. The final root is 60. The right subtree is still rooted at 70, now with no left child; left subtree remains rooted at 30.
+
+~~~text
+BST_MIN(node):
+    while node.left != NULL: node = node.left
+    return node
+
+BST_DELETE(root,key):
+    if root == NULL: return NULL
+    if key < root.key: root.left = BST_DELETE(root.left,key)
+    else if key > root.key: root.right = BST_DELETE(root.right,key)
+    else:
+        if root.left == NULL: return root.right
+        if root.right == NULL: return root.left
+        successor = BST_MIN(root.right)
+        root.key = successor.key
+        root.value = successor.value
+        root.right = BST_DELETE(root.right,successor.key)
+    return root
+~~~
+
+**Why successor?** All keys in the right subtree exceed the deleted key. Its minimum is the *next larger* key, so moving it into the deleted node's position preserves sorted order. **[Additional explanation]** One can instead use the maximum key in the left subtree (inorder predecessor) if the deletion algorithm handles it consistently. The professor demonstrates successor.
+
+**Important edge:** The successor may have a **right child**. Removing the successor's original node must splice that child upward, not discard it.
+
+### 4.5.5 Inorder traversal and time complexity
+
+**Inorder** means left subtree → node → right subtree. For the original tree: **20,30,40,50,60,70,80**, in increasing order.
+
+BST operations take **O(h)** time, where h is tree height:
+- Balanced shape: h≈O(log n), so search/insert/delete O(log n).
+- Skewed shape: insert 10,20,30,40,50,60,70 in sorted order into a *plain* BST; every new key is a right child, h≈n, so operations may be O(n).
+
+This is why “BST” alone does **not** promise logarithmic search time.
+
+**[Slide/additional explanation: p. 61] Building a balanced BST from a sorted array:** Select the middle element as root; recursively repeat for left and right halves. Using array indices start and end, compute middle as start + (end−start)//2. The slide's displayed expression is ambiguous without parentheses; this is the corrected, conventional form. This construction takes O(n) time for n sorted array entries.
+
+---
+
+## 4.6 AVL Trees — keep the BST balanced after updates [Lecture: pp. 72–97]
+
+### 4.6.1 The motivation
+
+Suppose users register in increasing ID order. A plain BST can degenerate into a long chain. An **AVL tree** is a BST that repairs itself after insertions and deletions, keeping the height **O(log n)**.
+
+It preserves **both** invariants:
+
+1. BST ordering: all smaller keys on the left, all larger keys on the right (recursively).
+2. Height balance: at **every node**, the left and right subtree heights differ by at most one.
+
+**Balance factor:**
+
+[
+BF(x)=height(x.left)-height(x.right).
+]
+
+Allowed: **-1, 0, +1**.
+- +1 → left subtree one level taller.
+- -1 → right subtree one level taller.
+- 0 → equal height.
+- +2 or -2 → that node is unbalanced and requires correction.
+
+**Not a count of nodes:** A subtree can contain more nodes than another without being taller. We compare **heights**, not numbers of keys.
+
+### 4.6.2 Work out balance factors by hand
+
+Before any rotation, insert 10,20,30 into an empty tree (ordinary BST placement):
+
+~~~text
+  10
+    \
+     20
+       \
+        30
+~~~
+
+Our convention: height(NULL)=0, height(leaf)=1.
+
+- At 30: left=0, right=0, BF=0, height=1.
+- At 20: left=0, right=1, BF=**-1**, height=2.
+- At 10: left=0, right=2, BF=**-2**, height=3.
+
+Node 10 violates the AVL rule. We need a rotation.
+
+### 4.6.3 What does rotation *actually* do?
+
+A rotation **changes links**, not sorted key order. Suppose z has a right child y, and y has left subtree T.
+
+**LEFT_ROTATE(z)**:
+1. Make y the new root of this small subtree.
+2. Put z as y's **left** child.
+3. Move y's old **left** subtree T to z's **right** child.
+4. Recompute height(z), then height(y), and reconnect y to the parent above.
+
+Why move T to z.right? Before rotation, every key in T is **greater than z** but **less than y**. That property remains true afterward. **Dropping T would lose records.**
+
+**RIGHT_ROTATE(z)** is the exact mirror: let y=z.left, save T=y.right, make y.right=z and z.left=T.
+
+~~~text
+LEFT_ROTATE(z):
+    y = z.right
+    T = y.left
+    y.left = z
+    z.right = T
+    UPDATE_HEIGHT(z)
+    UPDATE_HEIGHT(y)
+    return y
+
+RIGHT_ROTATE(z):
+    y = z.left
+    T = y.right
+    y.right = z
+    z.left = T
+    UPDATE_HEIGHT(z)
+    UPDATE_HEIGHT(y)
+    return y
+~~~
+
+**What happens to our 10→20→30 chain?** This is a **right-right (RR)** imbalance at 10. LEFT_ROTATE(10) gives:
+
+~~~text
+     20
+    /  \
+   10   30
+~~~
+
+Every node now has BF=0. The key sequence still reads 10,20,30 from left to right.
+
+### 4.6.4 All four cases, without memorizing blindly
+
+The letters name the direction of the **heavy path down from the first unbalanced ancestor**.
+
+| Case | Insert order | Heavy path | Repair | Final root |
+|---|---|---|---|---|
+| **LL** | 30,20,10 | left then left | **RIGHT** rotate 30 | 20 |
+| **RR** | 10,20,30 | right then right | **LEFT** rotate 10 | 20 |
+| **LR** | 30,10,20 | left then right | **LEFT** rotate child 10, then **RIGHT** rotate 30 | 20 |
+| **RL** | 10,30,20 | right then left | **RIGHT** rotate child 30, then **LEFT** rotate 10 | 20 |
+
+**Double rotation intuition:** In LR, the inserted key is inside the left child's **right** subtree. First rotate the child left to move the middle key up; then rotate the unbalanced ancestor right. In RL do the mirror. Both steps must preserve the middle subtrees.
+
+For each sequence above the final tree is root 20 with children 10 and 30. The direction of rotation is the opposite of the outer-heavy direction; LR/RL are fixed in two stages.
+
+### 4.6.5 AVL insertion — first BST insert, then repair
+
+~~~text
+AVL_INSERT(root,key,value):
+    if root == NULL: return NEW_NODE(key,value,height=1)
+    if key < root.key: root.left = AVL_INSERT(root.left,key,value)
+    else if key > root.key: root.right = AVL_INSERT(root.right,key,value)
+    else: handle DUPLICATE according to dictionary API
+    UPDATE_HEIGHT(root)
+    balance = HEIGHT(root.left)-HEIGHT(root.right)
+    if balance > 1:            # left heavy
+        if BF(root.left) < 0: root.left = LEFT_ROTATE(root.left)
+        return RIGHT_ROTATE(root)
+    if balance < -1:           # right heavy
+        if BF(root.right) > 0: root.right = RIGHT_ROTATE(root.right)
+        return LEFT_ROTATE(root)
+    return root
+~~~
+
+**Why updating height bottom-up matters:** Insertion occurs at a leaf. Only ancestors of that changed leaf can have altered heights. While returning upward, update their heights and balance factors. An AVL insertion needs balancing around the first unbalanced ancestor; a correct implementation preserves logarithmic height.
+
+### 4.6.6 AVL deletion — same BST deletion, possibly multiple repairs
+
+AVL deletion begins with the exact **three BST cases** (leaf, one child, two children). After deletion, walk back up the ancestor path, updating heights and correcting BF violations.
+
+A deleted node can make one subtree **shorter**, and a balancing rotation may further change heights; therefore **multiple ancestors may need rebalancing**, unlike the usual single local repair after AVL insertion.
+
+~~~text
+AVL_DELETE(root,key):
+    if root == NULL: return NULL
+    if key < root.key: root.left = AVL_DELETE(root.left,key)
+    else if key > root.key: root.right = AVL_DELETE(root.right,key)
+    else:
+        if root.left == NULL: return root.right
+        if root.right == NULL: return root.left
+        successor = MIN_NODE(root.right)
+        root.key = successor.key
+        root.value = successor.value
+        root.right = AVL_DELETE(root.right,successor.key)
+    UPDATE_HEIGHT(root)
+    if BF(root) > 1:
+        if BF(root.left) < 0: root.left = LEFT_ROTATE(root.left)
+        return RIGHT_ROTATE(root)
+    if BF(root) < -1:
+        if BF(root.right) > 0: root.right = RIGHT_ROTATE(root.right)
+        return LEFT_ROTATE(root)
+    return root
+~~~
+
+**A source correctness point:** The provisional slide p. 96 omits copying **successor.value** when replacing a two-child node. That would be incorrect for a key–value dictionary (key and value would become mismatched). Our reference deliberately copies **both**. The professor also mentions a missing node 10 in an AVL example near the slide-83 discussion. Exact corrected figure remains **[Needs source check]**.
+
+### 4.6.7 AVL deletion example, fully calculated [Additional explanation]
+
+Start with this **valid AVL**:
+
+~~~text
+             30
+           /    \
+         20      50
+        /       /  \
+       10      40   60
+              /  \    \
+             35   45   70
+~~~
+
+Before deletion, h(20)=2, h(40)=2, h(60)=2, h(50)=3. BF(30)=2−3=−1, valid. **Delete leaf 10**:
+
+- 20 becomes a leaf: h(20)=1.
+- 50's subtree remains height 3.
+- BF(30)=1−3=**-2**. Unbalanced: right-heavy.
+- BF(50)=0 (left subtree height 2, right subtree height 2).
+- Apply LEFT_ROTATE(30). The updated root becomes **50** and previous root 30 becomes its left child; 40 moves to be 30's right child.
+
+~~~text
+              50
+            /    \
+          30      60
+         /  \       \
+        20   40      70
+            /  \
+           35  45
+~~~
+
+Now at 30, left height=1, right height=2 → BF=-1; at 50, left height=3, right height=2 → BF=+1. **Every node is balanced**, and inorder sorting is preserved.
+
+### 4.6.8 Complexity and engineering implications
+
+With correct AVL balancing, tree height h=O(log n). SEARCH/INSERT/DELETE therefore take **O(log n) worst case**. A plain BST can degrade to O(n). The trade-off is extra height bookkeeping and rotations; AVL is worth considering when ordered data and bounded search cost matter.
+
+**Exam traps:** Height difference is not descendant count. Recompute heights after rotations. Connect the returned new subtree root to the parent. During two-child deletion copy the value as well as the key. The professor says AVL will be revisited next session, so this coverage remains *introduced, not chapter finished*.
+
+---
