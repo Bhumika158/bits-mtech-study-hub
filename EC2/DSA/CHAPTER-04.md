@@ -810,3 +810,168 @@ With correct AVL balancing, tree height h=O(log n). SEARCH/INSERT/DELETE therefo
 **Exam traps:** Height difference is not descendant count. Recompute heights after rotations. Connect the returned new subtree root to the parent. During two-child deletion copy the value as well as the key. The professor says AVL will be revisited next session, so this coverage remains *introduced, not chapter finished*.
 
 ---
+
+## Practice and exam-style answers
+
+**How to use:** Answer each question *before* reading the answer. These questions are **independently authored practice**, not claims of actual previous BITS exam questions. All numerical examples are worked with explicit assumptions.
+
+### Q1. Is a dictionary just a hash table?
+
+**Answer:** No. Dictionary is an ADT specifying key–value operations; a hash table is one concrete way to implement them. Arrays, BSTs and AVL trees can also implement a dictionary. A good exam answer specifies that behavior is separate from storage.
+
+### Q2. What is a collision and how is it different from a duplicate key?
+
+**Answer:** If h(12)=2 and h(22)=2, keys 12 and 22 **collide** even though they are different. A duplicate key means attempting to store another entry with the *same key*, which the ordinary dictionary policy rejects or updates, depending on the stated interface.
+
+### Q3. Chain keys 12,17,22,8 with m=5. What is the load factor?
+
+**Solution:** h(k)=k mod 5 gives 2,2,2,3. Bucket 2 contains a three-node chain; bucket 3 holds key 8. n=4, m=5, α=4/5=**0.8**. Search for 22: compute bucket 2, compare keys in its chain until matching 22.
+
+### Q4. Why can the load factor exceed 1 in chaining?
+
+**Answer:** Buckets are references to *lists*, so one bucket can hold multiple entries. For m=10 and n=15, α=1.5 is possible. Open addressing stores at most one entry per slot, so it cannot hold 15 active records directly in 10 slots.
+
+### Q5. Rehash the four keys from m=5 to m=11.
+
+**Solution:** Old indices for 12,17,22,8 were 2,2,2,3. New indices are 1,6,0,8 respectively. The map has not lost its values; they have only been *redistributed*. Searching under the new modulus would be wrong without this redistribution. One resize is O(n), but geometric growth spreads total migrations across many insertions.
+
+### Q6. Compare linear, quadratic and double hashing with an actual insertion.
+
+**Problem:** Insert [22,33,44] into m=11 with h1(k)=k mod 11.
+
+- **Linear** h1+i: 22→0; 33 collides, goes to 1; 44 collides at 0 and 1, goes to 2.
+- **Quadratic** h1+i²: 22→0; 33→1; 44 collides at 0 and 1, goes to 4.
+- **Double** h2(k)=1+(k mod 10), use h1+i×h2: 22→0; 33 step=4 →4; 44 step=5 →5.
+
+These are **constructed practice numbers**, not the professor's unverified slide-40 result.
+
+### Q7. Why must deleted slots be marked specially?
+
+**Solution:** With m=10, linear probing puts 12 at slot 2, 22 at 3, 32 at 4. Delete 22. If slot 3 is EMPTY, searching 32 stops at 3 before reaching slot 4. If slot 3 is **DELETED**, search continues and finds 32. When reusing tombstones in insertion, keep searching for an existing duplicate key before committing.
+
+### Q8. Can quadratic probing fail to find a free slot?
+
+**Answer:** Yes. For m=8, start=0 and offset i² mod 8, visited positions for i=0..7 are 0,1,4,1,0,1,4,1. Several free table slots might exist but are **never reached**. Proper table-size/probe-parameter design is essential.
+
+### Q9. Explain a universal hashing family.
+
+**Answer:** We choose a function randomly **once** from a family designed to bound collision probabilities over function choice. Then all operations on the table use the chosen function consistently. Universal hashing reduces systematic collision risk; it does **not** eliminate collisions.
+
+### Q10. Why does a Bloom filter require *several* hashes?
+
+**Answer:** One hash tests only one bit; accidental matches are too common. Testing several different bit positions lowers the chance that an absent key finds **all** its positions already set. But excessive hashes saturate the bit array, so accuracy deteriorates again. **The ideal number depends on bits per expected key (m/n)**.
+
+### Q11. Professor's open question: n=1,000 keys, m=10,000 bits. How many hashes?
+
+**Solution:**
+1. Identify known values: n=1,000, m=10,000; unknown k.
+2. Use the approximate optimum k=(m/n)×ln2.
+3. k=(10,000/1,000)×0.693≈6.93.
+4. Select **7 independent/well-distributed index calculations**.
+5. Approximate p=(1−exp(−kn/m))^k=(1−exp(−0.7))^7≈**0.00819 = 0.819%**.
+
+**Critical reasoning:** It's not always 7; changing the bit capacity per item changes the optimum. With fewer bits per item, fewer hashes may be optimal.
+
+### Q12. I have n=1,000 keys and want ≤1% false positives. How many bits and hashes?
+
+**Solution:**
+1. n=1,000; p=0.01.
+2. m≈−n ln(p)/(ln2)².
+3. m≈−1,000×(−4.60517)/0.48045≈9,585.06; round up to **9,586 bits**.
+4. k≈(9,586/1,000)×0.693≈6.64 → **7 hashes**.
+5. Raw bit storage ceil(9,586/8)=1,199 bytes, excluding overhead.
+6. Formula is **approximate**; validate hash distribution and measured false-positive rate with real data.
+
+**Why the two homework questions are connected:** The first calculates k **from m and n**. The second calculates m **from n and target p**, then uses that m to determine k.
+
+### Q13. Does “Bloom positive” prove that a key exists?
+
+**Answer:** No. If all relevant bits are one, different previously inserted keys may be responsible. A Bloom filter must return “possibly present,” and exact storage must resolve the uncertainty. If any required bit is zero, the key is definitely absent under conventional correct insertion-only operation.
+
+### Q14. Why can't we delete cat by clearing its hash positions?
+
+**Answer:** If dog and cat both set bit 5, clearing bit 5 for cat causes a query for dog to see a zero and return absent incorrectly. Ordinary Bloom deletion must not indiscriminately clear shared bits. Counting Bloom is one possible alternative **[Additional explanation]**.
+
+### Q15. Insert 50,30,70,20,40,60,80 into a BST. Search 25. Where would 25 be inserted?
+
+**Answer:** Root is 50, then 30 left, 20 left. Since 25>20 and 20.right is NULL, SEARCH returns NOT_FOUND; INSERT attaches 25 as **right child of 20**. It remains smaller than ancestors 30 and 50.
+
+### Q16. Delete node 50 from the original BST (two children).
+
+**Answer:** Find the inorder successor = minimum of right subtree. Right subtree root 70 has left child 60, so successor=60. Copy successor's **key and associated value** into node 50, then delete the original 60 node. Final inorder traversal is **20,30,40,60,70,80**.
+
+### Q17. Why may a normal BST be O(n), even though it uses comparisons?
+
+**Answer:** Inserting sorted keys 10,20,30,40,50,... creates a one-sided chain; there is no balanced split at each step. The search path can visit all n nodes. AVL prevents such degeneration by keeping subtree heights within one.
+
+### Q18. Calculate BF for insert 10→20→30 and identify the rotation.
+
+**Answer:** h(30)=1, BF(30)=0; h(20)=2, BF(20)=−1; h(10)=3, BF(10)=−2. The heavy path is right→right (**RR**), so **LEFT_ROTATE(10)** produces root 20 with 10 left, 30 right.
+
+### Q19. Which rotations fix all four insertion patterns?
+
+| Insertion order | Pattern | Rotations |
+|---|---|---|
+| 30,20,10 | LL | RIGHT(30) |
+| 10,20,30 | RR | LEFT(10) |
+| 30,10,20 | LR | LEFT(10), then RIGHT(30) |
+| 10,30,20 | RL | RIGHT(30), then LEFT(10) |
+
+Each ends with 20 as local root and children 10,30. Verify sorted inorder after each step.
+
+### Q20. What must be preserved when an AVL node with two children is deleted?
+
+**Answer:** First do the BST successor replacement **including both key and its value**. Then update heights and restore balance on the path back up. Rotations must preserve moved middle subtrees and return the new local root. A deletion can require rebalancing at multiple ancestors.
+
+---
+
+## Fast revision checklist
+
+Read these aloud without opening the explanation; if you cannot explain one, return to that topic.
+
+- [ ] I can distinguish the dictionary ADT from its implementations.
+- [ ] I can trace hash indices, identify collisions and draw chains.
+- [ ] I can compute α=n/m and explain chaining α>1.
+- [ ] I can rehash keys and explain resize costs and amortized analysis.
+- [ ] I can write/search/delete with linear, quadratic and double hashing, including tombstones.
+- [ ] I understand quadratic incomplete coverage and double-hash step coprimality.
+- [ ] I can distinguish universal hashing from picking a new random function per lookup.
+- [ ] I can explain *why* one versus three versus seven versus twenty Bloom hashes behave differently.
+- [ ] I can compute **k from m,n**, and **m from n,p**, for Bloom filters.
+- [ ] I can explain false positives, no-false-negative assumptions and the deletion limitation.
+- [ ] I can perform BST search, insert, delete (0/1/2 children) and inorder traversal.
+- [ ] I can calculate AVL heights and balance factors at every affected ancestor.
+- [ ] I can identify and draw LL, RR, LR, RL repairs and explain a double rotation.
+- [ ] I can explain how AVL deletion rebalances while preserving successor **key and value**.
+
+## Quick formula reference
+
+| What | Formula | Conditions/meaning |
+|---|---|---|
+| Hash load factor | α=n/m | n entries, m buckets/slots |
+| Linear probe | (h(k)+i) mod m | i=0,1,... |
+| Quadratic probe | (h(k)+c1·i+c2·i²) mod m | Coverage depends on parameters |
+| Double probe | (h1(k)+i·h2(k)) mod m | gcd(h2(k),m)=1 for full cycle |
+| Bloom false-positive probability | p≈(1−e^(−kn/m))^k | Approximation, uniform hashing |
+| Bloom optimal hash count | k≈(m/n)ln2 | m bits, n expected keys |
+| Bloom required bits | m≈−n ln(p)/(ln2)² | For desired p at near-optimal k |
+| BST operation cost | O(h) | h=height, potentially O(n) |
+| AVL balance factor | BF=h(left)−h(right) | Must be −1,0,+1 |
+| AVL height | O(log n) | With rebalancing invariant |
+
+## Source integrity, corrections, and what comes next
+
+**Original material supplied:** one provisional 118-page Chapter 4 slide deck (generated 23 Oct 2026), first lecture transcript labeled 3 Oct 2026 (1h42m53s), second labeled 10 Oct 2026 (1h39m7s). The second lecture was initially described as Oct 9; **recording label** is used provisionally. The same deck spans both and later lectures.
+
+**Important corrections and caveats:**
+1. Professor flagged a double-hashing worked-example issue near **slide/PDF p. 40**. The independently calculated example here is **not** presented as a corrected copy of his slide.
+2. Professor mentioned a missing 10 in an **AVL** illustration around the slide-83 discussion. Our independent AVL trees are validated by BST and height invariants; exact corrected slide is still needed for equivalence.
+3. Slide p. 96's AVL delete pseudocode appears to copy a successor's **key** without its **value**. In an actual key–value dictionary, copy both.
+4. Slide p. 61's sorted-array midpoint expression is ambiguous as rendered; we give the standard safe arithmetic expression.
+5. The professor's **Bloom filter number-of-hashes and bit-count questions were left open in the lecture**. Our full derivation and numerical answers are added as **Additional explanation**, not represented as teacher-provided answers.
+6. Rank/range queries and k-d trees appear on **PDF pp. 98–117**, but are **not established as taught in these two transcripts**. Their full explanations will be added when corresponding sessions are supplied.
+7. This text is independently organized for study and does **not** guarantee coverage of unforeseen exam questions. The slide deck is provisional; image-only examples require comparison with the final updated deck.
+
+**Programmatic reference:** The repository also retains a separate [Python AVL + Bloom planning script](reference_code.py) for executable exercises. Python code is a **supplementary implementation**, not professor-supplied source. Git history preserves earlier material and corrections.
+
+**How to study in order:** Read 0, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6 → solve Q1–Q20 without answers → check your gaps → review the formula table. Next lecture can be added to this same Chapter 4 document without creating a separate cluster of lesson files.
