@@ -311,3 +311,191 @@ In a **universal family**, for distinct keys x and y, probability over the rando
 The family construction and proof can be left for advanced study unless the examiner explicitly asks. What matters here is *random function selection*, not random answers.
 
 ---
+
+## 4.4 Bloom filters — answer “is this key possibly here?” quickly [Lecture: pp. 48–52]
+
+### 4.4.1 Start with a real situation: avoid expensive misses
+
+A dictionary/database can answer an exact question: “Does key **cat** exist, and what value belongs to it?” But a lookup may need disk or network access, and sometimes the answer is *no*. Could we cheaply reject most missing keys **before** contacting expensive storage?
+
+A **Bloom filter** does exactly this. It is a compact **membership filter**, not an exact dictionary. It maintains a sequence of bits (zeros and ones). It can say:
+
+- **Definitely not present** — no need to inspect the expensive dictionary.
+- **Possibly present** — the dictionary must confirm the answer.
+
+It does **not** store original keys or values, cannot return a record, and cannot conclusively say “yes, the key exists.”
+
+### 4.4.2 A tiny example before any mathematics
+
+Imagine a 10-bit array indexed 0 through 9. Initially:
+
+| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Bit | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+We choose **k=3 hash functions**. Each function takes a key and returns an index, so every inserted key may set up to three bit positions. (These positions are given for illustration; actual hash functions would compute them.)
+
+**[Lecture]** Insert **cat**: h1(cat)=2, h2(cat)=5, h3(cat)=8. Set bits 2,5,8 to one. Insert **dog**: h1(dog)=1, h2(dog)=5, h3(dog)=7. Set bits 1,5,7 to one.
+
+Now:
+
+| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Bit | 0 | 1 | 1 | 0 | 0 | 1 | 0 | 1 | 1 | 0 |
+
+**Question A:** An uninserted word fox hashes to [0,2,5]. Bit 0 is zero, so fox is **definitely not present**.
+
+**Question B:** An uninserted word cow hashes to [1,5,8]. All three bits are one, even though cow was **not** inserted. The Bloom filter says **possibly present**: a **false positive**. (The cow/fox hash positions are independent examples, not exact instructor slide outputs.)
+
+**Why no false negatives?** After inserting cat, its bits 2,5,8 remain one if insertion only sets bits and the filter is not corrupted or reconfigured. A later cat query therefore cannot find a zero among those positions. This guarantee depends on the same hash functions, no unsafe clearing, and consistent updates.
+
+**Why deletion is unsafe?** Both cat and dog set bit 5. Clearing cat's bits 2,5,8 would also clear bit 5 required by dog, potentially causing a **false negative** for dog. A classical Bloom filter cannot safely delete an arbitrary member by simply resetting its bit positions. **[Additional explanation]** Counting Bloom filters instead maintain counters at positions and have different memory and correctness trade-offs.
+
+### 4.4.3 The professor's two open questions: *How many bits? How many hash functions?*
+
+**[Lecture]** The professor explicitly leaves these questions for students and says they are connected. Let's answer them **from zero**, without memorizing a formula first.
+
+Define **three inputs/decisions**:
+
+| Symbol | Meaning | Example |
+|---|---|---|
+| **n** | How many keys do you expect to insert? | 1,000 keys |
+| **m** | How many bits does your filter have? | 10,000 bits |
+| **k** | How many different hash positions do you calculate for each key? | We must decide |
+
+There is one more business requirement: **p**, the false-positive rate you can tolerate when asking about keys that are actually absent. For example, p=0.01 means roughly **one false “possibly present” result per 100 absent-key queries on average**, under the usual probabilistic assumptions. It does **not** mean 1% of stored records are lost or incorrect.
+
+**Step 1: What goes wrong with too few hash functions?**
+
+Suppose n=1,000 and m=10,000. If k=1, every key attempts to set one bit. Many bits remain zero, which is good; but when an absent key checks a single position, it only takes one previously set bit to report possibly present. Approximate false-positive probability: **9.52%**.
+
+**Step 2: Increasing k initially helps.**
+
+With k=3, an absent key must find all three queried bits equal to one, which is harder. Approximate false-positive probability falls to **1.74%**.
+
+**Step 3: But too many hash functions become harmful.**
+
+Every inserted key sets k bits. With k=20 and 1,000 keys, we attempt **20,000 bit writes into only 10,000 bits**. Many writes hit already-set locations, and most bit positions eventually become one. A new absent key now has a substantial chance that *all* its 20 positions are already one. Approximate false-positive probability rises to **5.46%**.
+
+**The crucial answer:** We want *enough* hashes to make an absent key unlikely to match all positions, **but not so many** that we saturate the bit array. There is a **best k for the chosen m and n**. You cannot select a meaningful optimal number of hash functions without knowing (or estimating) capacity **m** and expected keys **n**.
+
+### 4.4.4 Compare choices numerically
+
+For **n=1,000 records and m=10,000 bits**, these are **approximate expected false-positive rates**:
+
+| Hash functions k | Approx. bits set | Approx. false-positive rate |
+|---:|---:|---:|
+| 1 | 952 / 10,000 | 9.52% |
+| 2 | 1,813 / 10,000 | 3.29% |
+| 3 | 2,592 / 10,000 | 1.74% |
+| 4 | 3,297 / 10,000 | 1.18% |
+| 5 | 3,935 / 10,000 | 0.94% |
+| 6 | 4,512 / 10,000 | 0.84% |
+| **7** | **5,034 / 10,000** | **0.82% (near optimum)** |
+| 8 | 5,507 / 10,000 | 0.85% |
+| 10 | 6,321 / 10,000 | 1.02% |
+| 20 | 8,647 / 10,000 | 5.46% |
+
+This table illustrates the central trade-off. A Bloom filter with **k=7** uses seven hash calculations per insertion/query and approximately half the array bits become one; that is close to ideal for this example. **k=7 is not a universal recommendation**. If m or n changes, the preferred k changes.
+
+### 4.4.5 Derive the formulas, slowly
+
+**[Additional explanation — standard Bloom-filter analysis, not an answer given verbally by the professor.]** We assume well-distributed, approximately independent hash outputs.
+
+**A. Probability one bit remains zero after one hash write:** Each hash selects one out of m bits. For any fixed bit, the chance it is *not selected* is **(1−1/m)**.
+
+**B. After inserting n keys using k hashes per key:** We perform k×n hash placements. Approximate chance a given bit is still zero:
+
+[
+P(	ext{bit is 0})=(1-1/m)^{kn}approx e^{-kn/m}.
+]
+
+**C. Therefore probability a particular bit is one:**
+
+[
+P(	ext{bit is 1})approx1-e^{-kn/m}.
+]
+
+**D. An absent query returns possibly present only when *all k positions* are one.** Under our independence approximation:
+
+[
+oxed{papprox(1-e^{-kn/m})^k}.
+]
+
+**E. Minimize this probability as k varies** while n and m stay fixed. Standard calculus (differentiating log p with respect to k) gives:
+
+[
+oxed{k_{mathrm{opt}}approx rac{m}{n}ln2}.
+]
+
+Here **ln 2 ≈ 0.693**. For n=1,000 and m=10,000:
+
+[
+kapprox (10000/1000)	imes0.693=6.93 Rightarrow oxed{7	ext{ hashes}}.
+]
+
+You compute a continuous optimum, then select a suitable nearby **positive integer**. That is *exactly why seven was best* in our earlier table. We didn't assume seven; **we calculated it**.
+
+### 4.4.6 What if I know n and desired error rate p, but not m?
+
+This is the reverse design problem. We want enough bits to meet a target p with approximately optimal k. At the optimal k, about half the bits are one; substituting the optimal k into the formula above and rearranging yields:
+
+[
+oxed{mapprox-rac{nln p}{(ln2)^2}}.
+]
+
+Where **(ln2)² ≈ 0.48045**. Follow this procedure:
+
+1. Decide expected **n** (anticipated number of inserted keys).
+2. Decide acceptable **p** (false-positive probability among *absent* queries).
+3. Calculate bit count **m**, rounding upward.
+4. Calculate **k ≈ (m/n)ln2**, round to a practical positive integer.
+5. Check the approximate rate using the first formula and test the real implementation.
+
+**Fully worked example: 1,000 customers; acceptable 1% false positives**
+
+- n=1,000, p=0.01.
+- ln(0.01)≈−4.60517, so m≈−1000×(−4.60517)/0.48045≈**9,585.06 bits**.
+- Round up: **m=9,586 bits**, or ceil(9,586/8)=**1,199 bytes** of raw bit storage (plus implementation overhead).
+- k≈(9,586/1,000)×0.693≈**6.64**, so choose **k=7 hash functions**.
+- If the business needs fewer false positives, allocate more bits or change the design; don't arbitrarily increase k without checking the trade-off.
+
+**At larger scale: one million keys**, same 1% target:
+- m≈**9,585,059 bits**, roughly **1.20 MB** of raw bits.
+- k≈**7** hashes.
+- The optimal k stays near seven because the ratio m/n stays roughly the same.
+
+### 4.4.7 The most useful exam comparison
+
+| Known | Unknown | Solve |
+|---|---|---|
+| n=1,000; m=10,000 | Best k? | k≈(m/n)ln2≈6.93 → **7** |
+| n=1,000; target p=1% | Bits m? Then k? | m≈9,586 bits, then **7** hashes |
+| n doubles; m fixed | What happens? | Filter fills up more; p generally increases |
+| n doubles; same p required | What happens? | m must roughly double; k can stay similar |
+| k increases forever | Does accuracy always improve? | **No**: saturation eventually makes false positives worse |
+
+### 4.4.8 The actual algorithms
+
+~~~text
+BLOOM_INSERT(bits, key, hashes[1..k]):
+    for each hash function h in hashes:
+        bits[h(key) mod m] = 1
+
+BLOOM_MIGHT_CONTAIN(bits, key, hashes[1..k]):
+    for each hash function h in hashes:
+        if bits[h(key) mod m] == 0:
+            return DEFINITELY_NOT_PRESENT
+    return POSSIBLY_PRESENT
+
+EXACT_LOOKUP(key):
+    if BLOOM_MIGHT_CONTAIN(key) == DEFINITELY_NOT_PRESENT:
+        return NOT_FOUND
+    return originalDictionary.SEARCH(key)
+~~~
+
+Time: **O(k)** hash calculations/bit operations for each insert or query (assuming hash evaluations constant-time); space: **m bits** plus hash configuration. For long strings, hash computation also depends on input length.
+
+**Exam traps:** “Possibly present” is not “definitely present.” **Number of hash functions (k) is not the same thing as number of keys (n).** More hashes are not always better. Deletion isn't safe by clearing bits. Bloom is a probabilistic prefilter, not a replacement for exact storage.
+
+---
