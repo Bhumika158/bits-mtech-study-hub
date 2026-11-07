@@ -406,33 +406,33 @@ This table illustrates the central trade-off. A Bloom filter with **k=7** uses s
 
 **B. After inserting n keys using k hashes per key:** We perform k×n hash placements. Approximate chance a given bit is still zero:
 
-[
-P(	ext{bit is 0})=(1-1/m)^{kn}approx e^{-kn/m}.
-]
+\[
+P(\text{bit is 0})=(1-1/m)^{kn}\approx e^{-kn/m}.
+\]
 
 **C. Therefore probability a particular bit is one:**
 
-[
-P(	ext{bit is 1})approx1-e^{-kn/m}.
-]
+\[
+P(\text{bit is 1})\approx 1-e^{-kn/m}.
+\]
 
 **D. An absent query returns possibly present only when *all k positions* are one.** Under our independence approximation:
 
-[
-oxed{papprox(1-e^{-kn/m})^k}.
-]
+\[
+\boxed{p\approx(1-e^{-kn/m})^k}.
+\]
 
 **E. Minimize this probability as k varies** while n and m stay fixed. Standard calculus (differentiating log p with respect to k) gives:
 
-[
-oxed{k_{mathrm{opt}}approx rac{m}{n}ln2}.
-]
+\[
+\boxed{k_{\mathrm{opt}}\approx \frac{m}{n}\ln 2}.
+\]
 
 Here **ln 2 ≈ 0.693**. For n=1,000 and m=10,000:
 
-[
-kapprox (10000/1000)	imes0.693=6.93 Rightarrow oxed{7	ext{ hashes}}.
-]
+\[
+k\approx (10000/1000)\times0.693=6.93 \Rightarrow \boxed{7\text{ hashes}}.
+\]
 
 You compute a continuous optimum, then select a suitable nearby **positive integer**. That is *exactly why seven was best* in our earlier table. We didn't assume seven; **we calculated it**.
 
@@ -440,9 +440,9 @@ You compute a continuous optimum, then select a suitable nearby **positive integ
 
 This is the reverse design problem. We want enough bits to meet a target p with approximately optimal k. At the optimal k, about half the bits are one; substituting the optimal k into the formula above and rearranging yields:
 
-[
-oxed{mapprox-rac{nln p}{(ln2)^2}}.
-]
+\[
+\boxed{m\approx-\frac{n\ln p}{(\ln2)^2}}.
+\]
 
 Where **(ln2)² ≈ 0.48045**. Follow this procedure:
 
@@ -627,9 +627,9 @@ It preserves **both** invariants:
 
 **Balance factor:**
 
-[
-BF(x)=height(x.left)-height(x.right).
-]
+\[
+BF(x)=\operatorname{height}(x.left)-\operatorname{height}(x.right).
+\]
 
 Allowed: **-1, 0, +1**.
 - +1 → left subtree one level taller.
