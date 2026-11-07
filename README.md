@@ -1,35 +1,25 @@
-# BITS M.Tech — Personal Study Knowledge Base
+# BITS M.Tech — Study Hub
 
-A version-controlled, **self-contained learning, implementation and exam-revision library** built from lecture slides and transcripts. Original university recordings and slide files are kept in restricted-access storage outside Git.
+A private, progressively built, **self-contained study textbook** from BITS lecture transcripts and slides. The goal is to understand material from first principles, review implementation algorithms, solve questions, and revise without searching chat history or replaying lectures.
 
-## Available course materials
+## EC2
 
-### EC2 — Data Structures and Algorithms Design (DSA)
-**[Start DSA here — Foundations, full teaching guides, implementation algorithms and exam solutions](EC2/DSA/README.md)**
+### [Data Structures and Algorithms Design (DSA)](EC2/DSA/README.md)
 
-- [Foundations for first-time readers](EC2/DSA/FOUNDATIONS.md)
-- [Session 01: Dictionary ADT and hashing — detailed textbook](EC2/DSA/session-01-2026-10-03/textbook.md)
-- [Session 02: Bloom filters, BST and AVL — detailed textbook](EC2/DSA/session-02-2026-10-10/textbook.md)
-- [Session 01: full exam worked solutions](EC2/DSA/session-01-2026-10-03/exam-solutions.md)
-- [Session 02: full exam worked solutions](EC2/DSA/session-02-2026-10-10/exam-solutions.md)
-- [45 frequently asked concept/exam questions](EC2/DSA/FAQ.md)
-- [Chapter 4 learning progress](EC2/DSA/chapter-04-progress.md) and [accuracy/correction log](EC2/DSA/chapter-04-accuracy-log.md)
+**[Read Chapter 4 — The Complete Learning Guide](EC2/DSA/CHAPTER-04.md)**
 
-### Other EC2 subjects
-- Cloud Computing — not imported
-- Modern Database Systems — not imported
-- Artificial Intelligence — not imported
+This single organized guide covers **Sessions 01 and 02**: prerequisites → Dictionary ADT → Hash Tables → Collisions → Chaining → Load Factor → Rehashing → Linear/Quadratic/Double Probing → Universal Hashing → Bloom Filters (including *how many hash functions?*) → BST → AVL → 20 solved practice questions → revision → source corrections.
 
-## Study process
+Optional: [Runnable Python algorithms](EC2/DSA/reference_code.py) (supplementary teaching code).
 
-1. Read the beginner foundations and relevant detailed chapter.
-2. Learn implementation pseudocode, trace tables/trees and inspect the worked examples.
-3. Attempt practice questions **before** reading their full solutions.
-4. Test the runnable reference code as an independent correctness check.
-5. Use revision sheets for examination review and record weak topics.
+Other EC2 subjects (Cloud Computing, Modern Database Systems, AI) will be added as their source materials are processed.
 
-## Source integrity
+### Study process
 
-**[Study rules](STUDY-RULES.md)** apply across the repository. Every major section distinguishes lecture-backed statements, supplementary explanation and outstanding corrections. Provisional slides can contain errors and may be updated. A chapter deck shared across many sessions is **not** proof that all topics were taught in each lecture. The first two DSA lecture notes do not cover the remaining rank/range and k-d tree portions of Chapter 4.
+1. Read the chapter from the beginning if new to the concepts.
+2. Trace algorithms and numerical examples yourself.
+3. Attempt the practice problems before opening the solutions.
+4. Use the formula and revision sections before exams.
+5. Provide the next lecture transcript; the existing chapter grows until the chapter is complete.
 
-The repo should remain **private** because it contains course-derived material. It is an independent study aid, not an official university publication.
+**Source integrity:** Each chapter identifies what the lecturer actually taught, independently added explanations, and unresolved diagram/source corrections. Original BITS slides/videos/transcripts remain in private storage, not committed to Git. [Study rules](STUDY-RULES.md).
