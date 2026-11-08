@@ -936,6 +936,174 @@ REBALANCE(Z):
 **Don't confuse the name and repair:** LL means *left-side growth along a left-side path*, but the repair is a **right rotation**. RR needs a **left rotation**. LR/RL are the two inside cases with two primitive rotations.
 
 
+
+### 4.6.13 Recursive AVL insertion: going down, returning up
+
+**[Lecture: PDF p. 88, transcript pp. 18–23.]** The professor stresses two phases:
+
+**Downward:** compare the inserted key to the current node, recursively descend left or right, then create a new leaf when the relevant pointer is NULL.
+
+**Upward:** each recursive call returns the **root of its modified subtree** to its caller. The parent replaces its old child pointer with that returned root, updates its height and BF, rotates if needed, and returns upward again. A rotation may change the subtree root, so simply calling insertion without saving its returned node is incorrect.
+
+~~~text
+AVL_INSERT(node,key,value):
+    if node == NULL: return NEW_NODE(key,value,height=1)
+    if key < node.key: node.left = AVL_INSERT(node.left,key,value)
+    else if key > node.key: node.right = AVL_INSERT(node.right,key,value)
+    else: return node    # dictionary rejects duplicate key
+    UPDATE_HEIGHT(node)
+    return REBALANCE(node)
+~~~
+
+**Only insertion-path ancestors can be affected.** Inserting in the left subtree of root 50 does not change heights in an unrelated right subtree. For insertion into a previously valid AVL, a repair at the *lowest unbalanced ancestor* suffices; an LR/RL repair can nonetheless involve **two individual rotations** at that one rebalancing site.
+
+### 4.6.14 Professor's example A: inserting 28 into an existing tree
+
+**[Lecture: PDF pp. 89–92; transcript pp. 21–23.]** Relevant initial links are 50.left=30, 30.left=20, 20.right=25, 25.right=27. Other branches are present but untouched.
+
+**Downward recursive path:**
+
+| Call | Action |
+|---|---|
+| INSERT(50,28) | 28<50 → go left |
+| INSERT(30,28) | 28<30 → go left |
+| INSERT(20,28) | 28>20 → go right |
+| INSERT(25,28) | 28>25 → go right |
+| INSERT(27,28) | 28>27 → go right |
+| INSERT(NULL,28) | Create node 28 with height 1 |
+
+**On the return journey:**
+
+1. Node 27: left height 0, right height 1; **BF(27)=−1**. Valid; return 27.
+2. Node 25: left height 0, right height 2; **BF(25)=−2**. Right child 27 has BF=−1; **RR** case.
+3. **LEFT_ROTATE(25)** changes local subtree from a right chain 25→27→28 into root **27**, with left child **25** and right child **28**.
+4. The recursive call returns **27** to node 20. Node 20 assigns 20.right=27; next returns through 30 and 50. No more rotations are needed.
+5. The **overall root remains 50**: only a local subtree root changed.
+
+**Exam explanation:** Show the comparisons on the way down, then show the changed return value and parent-child link on the way up. Merely drawing the final three-node rotation misses the main point of this lecture.
+
+### 4.6.15 Professor's example B: build the tree and insert 27, then 26
+
+**[Lecture: transcript pp. 24–28.]** The exact narrated insertion order is:
+
+**40, 20, 60, 10, 30, 50, 70, 25, 35, 27, 26**.
+
+**The following tree calculations were independently checked against BST and AVL invariants.**
+
+**After the first nine keys, through 35:** No rotation needed.
+
+~~~text
+                 40
+               /    \
+             20      60
+            /  \    /  \
+          10   30  50  70
+              /  \
+             25  35
+~~~
+
+Check BF: node 30 has BF=0; node 20 has BF=−1; node 60 BF=0; root 40 BF=+1. All valid.
+
+**Now insert 27:**
+
+- Descend 40→20→30→25→right NULL and create 27.
+- On return, BF(25)=−1, BF(30)=+1; **BF(20)=−2**.
+- Node 20 is **right-heavy**, but its right child 30 is **left-heavy** → **RL**.
+- **RIGHT_ROTATE(30)** makes 25 parent of 30, with 27 becoming 30.left.
+- **LEFT_ROTATE(20)** then makes 25 the new local subtree root.
+
+~~~text
+                 40
+               /    \
+             25      60
+            /  \    /  \
+          20    30  50  70
+         /     /  \
+        10    27  35
+~~~
+
+Root 40 has not changed. The first rotation occurred at 30, second at 20; node 25 replaced 20 as the root of its local subtree.
+
+**Now insert 26:**
+
+- Descend 40→25→30→27→left NULL, creating node **26** under 27.
+- On return BF(27)=+1, BF(30)=+1, BF(25)=−1.
+- At the overall root **40**, the left subtree is height 4 and right subtree height 2: **BF(40)=+2**. Its left child 25 has BF=−1 → **LR**.
+- **LEFT_ROTATE(25)** moves node 30 up, with middle subtree 27 (including 26) reconnected as 25.right.
+- **RIGHT_ROTATE(40)** makes **30 the overall root**.
+
+~~~text
+                    30
+                  /    \
+                25      40
+               /  \    /  \
+             20   27  35   60
+            /     /       /  \
+           10    26      50  70
+~~~
+
+**Verify the result:**
+
+| Node | Left child | Right child | BF |
+|---|---|---|---:|
+| 30 (root) | 25 | 40 | 0 |
+| 25 | 20 | 27 | 0 |
+| 20 | 10 | NULL | +1 |
+| 27 | 26 | NULL | +1 |
+| 40 | 35 | 60 | −1 |
+| 60 | 50 | 70 | 0 |
+| 10,26,35,50,70 | NULL | NULL | 0 |
+
+Inorder keys: **10,20,25,26,27,30,35,40,50,60,70**, in increasing order. Every node has BF ∈ {−1,0,+1}. An independent AVL implementation confirmed these rotation sequences:
+
+- **Insert 27:** RIGHT(30), LEFT(20) = RL.
+- **Insert 26:** LEFT(25), RIGHT(40) = LR.
+
+**Most important insight:** Inserting 27 changes a **local subtree root** but keeps root 40. Inserting 26 changes the **entire tree root** from 40 to 30.
+
+### 4.6.16 What this lecture says about deletion
+
+**[Lecture: PDF pp. 95–96; transcript ending pp. 28–29.]** The instructor closes by *reviewing the procedure*, not by finishing a new step-by-step AVL deletion demonstration.
+
+1. Find the target with BST comparisons.
+2. Apply one of three deletion cases: **leaf**, **one child**, **two children**.
+3. For a two-child case, use the inorder successor method taught here and remove its original node; preserve **both key and associated value** in a dictionary.
+4. Return upward, updating heights/BF and rotating wherever required.
+5. Unlike insertion, deletion can require repairs at **multiple ancestor sites** because subtree heights may shrink.
+
+**Correction to a verbal simplification:** Successor replacement applies to the **two-child** deletion case, not every deletion. The independently prepared complete deletion example remains in §4.6.7.
+
+### 4.6.17 New solved practice (Lecture 03)
+
+**Q21. During LEFT_ROTATE(Z), where does T=Y.left go?** To **Z.right**, because all keys in T are greater than Z but smaller than Y.
+
+**Q22. Can one AVL insertion require two rotations?** Yes, LR/RL use two primitive rotations. That does not mean it must rebalance at two different ancestor sites.
+
+**Q23. BF(Z)=+2 and BF(Z.left)=−1. Case?** **LR:** LEFT_ROTATE(Z.left), then RIGHT_ROTATE(Z).
+
+**Q24. BF(Z)=−2 and BF(Z.right)=0 after deletion. Case?** The **RR-style single LEFT_ROTATE(Z)**; zero belongs in the less-than-or-equal test.
+
+**Q25. Which node first becomes unbalanced when 28 is inserted along 50→30→20→25→27?** **25**, with BF=−2; RR → LEFT_ROTATE(25). Return local root 27 to parent 20.
+
+**Q26. What happens when 27 is inserted after 40,20,60,10,30,50,70,25,35?** At node 20, BF=−2 and right child 30 has positive BF. RL → RIGHT(30), LEFT(20). Local subtree root becomes **25**.
+
+**Q27. After that, what happens when 26 is inserted?** At root 40, BF=+2; child 25 has BF=−1. LR → LEFT(25), RIGHT(40). New overall root is **30**.
+
+**Q28. Why assign the result of recursive INSERT to the parent link?** Because a rotation may return a **different local root**. Ignoring the returned pointer can corrupt the tree.
+
+**Q29. Are the ten left/right rotation MCQs automatically examples of required AVL rebalancing?** No. They test **correct pointer rotation** for an explicitly requested action, even if no imbalance demands it.
+
+**Q30. Did the professor demonstrate a complete deletion dry run this lecture?** No. The recording ends with a recap; this master guide's earlier complete deletion example is **independently constructed**, not claimed to have been narrated then.
+
+### 4.6.18 Source checks and remaining boundaries
+
+- This is the **October 24, 2026** recording (1h55m4s), distinct from Sessions 01 and 02.
+- The PDF pp. 79–82 contains an erroneous **duplicate key in Q4**. In class, the professor asks students to treat the duplicate as 30 and mentions a separate 45 correction. The corrected illustration in §4.6.11 must be distinguished from the original flawed slide.
+- PDF p. 78 has the exact single-rotation algorithms; p. 85 the decision algorithm; p. 88 the insertion algorithm; pp. 89–94 the visual examples; pp. 95–96 the deletion recap/algorithm.
+- **Rank/range and k-d trees remain deferred.** There is no verified teaching of them in the October 24 transcript.
+- Any extra exercise file the professor might have distributed was **not supplied**. The ten slide tasks and reconstructed insertion dry runs above are the available source-backed practice.
+
+
 ## Practice and exam-style answers
 
 **How to use:** Answer each question *before* reading the answer. These questions are **independently authored practice**, not claims of actual previous BITS exam questions. All numerical examples are worked with explicit assumptions.
@@ -1086,7 +1254,7 @@ Read these aloud without opening the explanation; if you cannot explain one, ret
 
 ## Source integrity, corrections, and what comes next
 
-**Original material supplied:** one provisional 118-page Chapter 4 slide deck (generated 23 Oct 2026), first lecture transcript labeled 3 Oct 2026 (1h42m53s), second labeled 10 Oct 2026 (1h39m7s). The second lecture was initially described as Oct 9; **recording label** is used provisionally. The same deck spans both and later lectures.
+**Original material supplied:** one provisional 118-page Chapter 4 slide deck (generated 23 Oct 2026), first lecture transcript labeled 3 Oct 2026 (1h42m53s), second labeled 10 Oct 2026 (1h39m7s), and third labeled **24 Oct 2026 (1h55m4s)**. The second lecture was initially described as Oct 9; **recording label** is used provisionally. The same deck spans both and later lectures.
 
 **Important corrections and caveats:**
 1. Professor flagged a double-hashing worked-example issue near **slide/PDF p. 40**. The independently calculated example here is **not** presented as a corrected copy of his slide.
@@ -1099,4 +1267,4 @@ Read these aloud without opening the explanation; if you cannot explain one, ret
 
 **Programmatic reference:** The repository also retains a separate [Python AVL + Bloom planning script](reference_code.py) for executable exercises. Python code is a **supplementary implementation**, not professor-supplied source. Git history preserves earlier material and corrections.
 
-**How to study in order:** Read 0, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6 → solve Q1–Q20 without answers → check your gaps → review the formula table. Next lecture can be added to this same Chapter 4 document without creating a separate cluster of lesson files.
+**How to study in order:** Read 0, 4.1, 4.2, 4.3, 4.4, 4.5, then 4.6.1–4.6.18 → solve Q1–Q30 without answers → check your gaps → review the formula table. Next lecture can be added to this same Chapter 4 document without creating a separate cluster of lesson files.
