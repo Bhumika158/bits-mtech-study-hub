@@ -8,7 +8,7 @@ A private, progressively built, **self-contained study textbook** from BITS lect
 
 **[Read Chapter 4 — The Complete Learning Guide](EC2/DSA/CHAPTER-04.md)**
 
-This single organized guide covers **Sessions 01 and 02**: prerequisites → Dictionary ADT → Hash Tables → Collisions → Chaining → Load Factor → Rehashing → Linear/Quadratic/Double Probing → Universal Hashing → Bloom Filters (including *how many hash functions?*) → BST → AVL → 20 solved practice questions → revision → source corrections.
+This single organized guide covers **Sessions 01, 02 and 03**: prerequisites → Dictionary ADT → Hash Tables → Collisions → Chaining → Load Factor → Rehashing → Linear/Quadratic/Double Probing → Universal Hashing → Bloom Filters (including *how many hash functions?*) → BST → AVL → 30 solved practice questions → revision → source corrections.
 
 Optional: [Runnable Python algorithms](EC2/DSA/reference_code.py) (supplementary teaching code).
 
