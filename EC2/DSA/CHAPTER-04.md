@@ -811,6 +811,131 @@ With correct AVL balancing, tree height h=O(log n). SEARCH/INSERT/DELETE therefo
 
 ---
 
+
+### 4.6.9 Lecture 03 — AVL deep dive: rotation mechanics, not a new chapter
+
+**[Lecture: recording labeled 24 October 2026, 1h 55m 4s]** The professor revisits AVL balance factors, explains the two underlying pointer operations in detail, gives **five LEFT_ROTATE and five RIGHT_ROTATE slide exercises**, derives how to choose LL/RR/LR/RL programmatically, and dry-runs two AVL insertions. He ends with a **brief deletion recap**. No rank/range or k-d tree lecture is established here.
+
+**Learning path:** Understand the five movable pieces of a rotation → follow pointer assignments → practise the 10 problems → derive rotation selection from height differences → trace recursive calls down and back up → complete the 28, 27 and 26 insertion cases → distinguish insertion versus deletion.
+
+**Height convention for this master text:** height(NULL)=0 and height(leaf)=1, so BF(node)=height(left)-height(right). Some slide diagrams use a different starting height for empty nodes; never mix two conventions in one calculation. Consistent conventions give the same BF.
+
+### 4.6.10 How a rotation works: five pieces Z, Y, A, T and C
+
+**[Lecture: PDF pp. 76–78]** Before changing any links, identify five objects. Z is the current subtree root, Y is the child that will rise, A and C are outside subtrees that stay attached, and **T is the middle subtree that must move**. The professor repeatedly asks students to identify these five objects.
+
+#### LEFT_ROTATE(Z): the right child Y rises
+
+**Before:**
+- Y = Z.right; A = Z.left.
+- T = Y.left; C = Y.right.
+- Because the tree is a BST, all keys in A are less than Z; all keys in T lie strictly **between Z and Y**; all keys in C are greater than Y.
+
+**After:**
+- Y is the new local root.
+- Z becomes Y.left.
+- T becomes Z.right.
+- A remains Z.left; C remains Y.right.
+- Update Z's height, then Y's; return **Y**.
+
+~~~text
+LEFT_ROTATE(Z):
+    Y = Z.right
+    T = Y.left
+    Y.left = Z
+    Z.right = T
+    UPDATE_HEIGHT(Z)
+    UPDATE_HEIGHT(Y)
+    return Y
+~~~
+
+**Why must T move?** T contains keys greater than Z but smaller than Y. Since Z has moved below Y, these keys belong to the **right of Z**. If you discard T, you lose data. If you attach T on the wrong side, the BST order becomes invalid.
+
+**Independent concrete example:** Z=20, Y=40, A contains 10, T contains 30 and 35, C contains 50. A left rotation at 20 produces local root 40, with left child 20 (left=10, right=30 containing 35) and right=50. The inorder keys remain **10,20,30,35,40,50**.
+
+#### RIGHT_ROTATE(Z): the left child Y rises
+
+**Before:**
+- Y = Z.left; A = Y.left.
+- T = Y.right; C = Z.right.
+- Inorder relation: A < Y < T < Z < C, treating subtrees as key ranges.
+
+**After:**
+- Y is the new local root.
+- Z becomes Y.right.
+- T becomes Z.left.
+- A remains Y.left; C remains Z.right.
+- Update Z's height, then Y's; return **Y**.
+
+~~~text
+RIGHT_ROTATE(Z):
+    Y = Z.left
+    T = Y.right
+    Y.right = Z
+    Z.left = T
+    UPDATE_HEIGHT(Z)
+    UPDATE_HEIGHT(Y)
+    return Y
+~~~
+
+**Key exam idea:** Rotations move **links**, not keys. The middle subtree T must be preserved. Returning **Y**, not Z, matters because the caller may have to connect the *new* root to the original parent. Both exact rotation algorithms are in the professor's PDF p. 78.
+
+### 4.6.11 Ten rotation-only exercises, with answers
+
+**[Lecture: PDF pp. 79–82]** In these exercises the instruction says to **perform the specified rotation**, regardless of whether an AVL imbalance demands it. The solution should preserve BST order; do not confuse this exercise with selecting the correct rotation for an actual imbalance.
+
+The answers below reconstruct **child relationships** shown by the slides. Unmentioned branches are preserved. Q4 has an error in the displayed initial tree, addressed immediately below.
+
+| Exercise | Task | New local root | Correct key relationships after rotation |
+|---|---|---|---|
+| Q1 | LEFT at 20 | 30 | 30.left=20, 30.right=40; 20.left=10, 20.right=25 |
+| Q2 | LEFT at 15 | 22 | 22.left=15, 22.right=30; 15.left=8 |
+| Q3 | LEFT at 40 | 60 | 60.left=40, 60.right=70; 40.left=20, 40.right=50; 50 retains 45 and 55 |
+| Q4 | LEFT at 25 | 35 | **Corrected for teaching:** 35.left=25, 35.right=45; 25.left=15, 25.right=30 |
+| Q5 | LEFT at 50 | 70 | 70.left=50, 70.right=90; 50.left=30, 50.right=60; 60 retains 55 and 65 |
+| Q6 | RIGHT at 30 | 20 | 20.left=10, 20.right=30; 30.left=25, 30.right=40 |
+| Q7 | RIGHT at 40 | 25 | 25.left=10, 25.right=40; 40.right=60 |
+| Q8 | RIGHT at 80 | 50 | 50.left=30, 50.right=80; 80.left=60 (with children 55,70), 80.right=90 |
+| Q9 | RIGHT at 65 | 45 | 45.right=65; 65.left=55 (55.right=60), 65.right=80 |
+| Q10 | RIGHT at 100 | 75 | 75.left=60 (with left child 50), 75.right=100; 100.left=90, 100.right=120 |
+
+**[Needs source check: Q4]** The original PDF Q4 incorrectly repeats key **35**, which would violate unique BST keys. The professor tells students to treat the duplicate as **30** and also calls out a **45** correction in this discussion (transcript pp. 5–8). The Q4 result above uses the *corrected, mathematically consistent* values **15,25,30,35,45**, not a verbatim reproduction of the flawed initial slide.
+
+**Five-step self-check:** (1) Find Y, (2) find T, (3) move Y up, (4) reconnect Z and T on their correct sides, (5) compare the inorder key list **before and after**. If it changes, the rotation is wrong.
+
+### 4.6.12 From visual patterns to the IDENTIFY_ROTATION decision algorithm
+
+**[Lecture: PDF pp. 83–86]** The computer cannot inspect a drawing. It must use numbers. First compute BF(Z)=h(Z.left)-h(Z.right). Then, **only if Z is unbalanced**, check the balance factor of its heavy child.
+
+| BF at Z | BF at relevant child | Case | Rotate |
+|---|---|---|---|
+| BF(Z)>+1 (left heavy) | BF(Z.left)>=0 | **LL** | RIGHT_ROTATE(Z) |
+| BF(Z)>+1 | BF(Z.left)<0 | **LR** | LEFT_ROTATE(Z.left), then RIGHT_ROTATE(Z) |
+| BF(Z)<−1 (right heavy) | BF(Z.right)<=0 | **RR** | LEFT_ROTATE(Z) |
+| BF(Z)<−1 | BF(Z.right)>0 | **RL** | RIGHT_ROTATE(Z.right), then LEFT_ROTATE(Z) |
+| −1<=BF(Z)<=+1 | — | Balanced | No rotation |
+
+**Interpret the two letters:** BF(Z)>1 tells you the first direction is **Left**. Checking BF of that left child tells you whether the second direction is Left or Right. For a right-heavy Z, the same reasoning applies symmetrically.
+
+**Special attention to equality:** The professor's p. 85 algorithm uses **>=0** for LL and **<=0** for RR. A balanced child with BF=0 can occur when **deletion** makes the parent imbalanced. It still uses a single rotation; don't use a test that wrongly classifies child BF=0 as LR/RL.
+
+~~~text
+REBALANCE(Z):
+    UPDATE_HEIGHT(Z)
+    if BF(Z) > 1:
+        if BF(Z.left) < 0:
+            Z.left = LEFT_ROTATE(Z.left)     # LR first step
+        return RIGHT_ROTATE(Z)               # LL or LR finish
+    if BF(Z) < -1:
+        if BF(Z.right) > 0:
+            Z.right = RIGHT_ROTATE(Z.right)  # RL first step
+        return LEFT_ROTATE(Z)                # RR or RL finish
+    return Z
+~~~
+
+**Don't confuse the name and repair:** LL means *left-side growth along a left-side path*, but the repair is a **right rotation**. RR needs a **left rotation**. LR/RL are the two inside cases with two primitive rotations.
+
+
 ## Practice and exam-style answers
 
 **How to use:** Answer each question *before* reading the answer. These questions are **independently authored practice**, not claims of actual previous BITS exam questions. All numerical examples are worked with explicit assumptions.
