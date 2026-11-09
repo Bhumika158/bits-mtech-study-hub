@@ -1,25 +1,20 @@
 # BITS M.Tech — Study Hub
 
-A private, progressively built, **self-contained study textbook** from BITS lecture transcripts and slides. The goal is to understand material from first principles, review implementation algorithms, solve questions, and revise without searching chat history or replaying lectures.
+A private, progressively built **self-contained textbook and exam-preparation reference** based on the course transcripts and available slide decks. Explanations are arranged from basic concepts to algorithms and fully specified practice problems, avoiding dependencies on watching the videos.
 
-## EC2
+## EC2 — Data Structures and Algorithms Design
 
-### [Data Structures and Algorithms Design (DSA)](EC2/DSA/README.md)
+Start at the **[DSA Master Index](EC2/DSA/README.md)**.
 
-**[Read Chapter 4 — The Complete Learning Guide](EC2/DSA/CHAPTER-04.md)**
+- **[Chapter 4: Dictionaries, Hashing, Bloom Filters, BST, AVL, Rank/Range, k-d Trees](EC2/DSA/CHAPTER-04.md)** — All relevant DSA lectures through October 31, 2026; complete to the supplied chapter boundary.
+- **[Chapter 5: Algorithm Design — Greedy, Knapsack, Kruskal, Prim](EC2/DSA/CHAPTER-05.md)** — Started in the October 31 lecture; more material expected later.
+- [Optional Python AVL and Bloom planning reference](EC2/DSA/reference_code.py).
 
-This single organized guide covers **Sessions 01, 02 and 03**: prerequisites → Dictionary ADT → Hash Tables → Collisions → Chaining → Load Factor → Rehashing → Linear/Quadratic/Double Probing → Universal Hashing → Bloom Filters (including *how many hash functions?*) → BST → AVL → 30 solved practice questions → revision → source corrections.
+## Study method
 
-Optional: [Runnable Python algorithms](EC2/DSA/reference_code.py) (supplementary teaching code).
+1. Read the chapter in order from first principles.
+2. For each problem: read **the full ask and given data**, try independently, then follow the provided steps and verify the output.
+3. Revise algorithms, complexity and pitfalls using the chapter's own checklist.
+4. Append later sessions to the **existing chapter document**, creating a new chapter file only when the professor begins another chapter.
 
-Other EC2 subjects (Cloud Computing, Modern Database Systems, AI) will be added as their source materials are processed.
-
-### Study process
-
-1. Read the chapter from the beginning if new to the concepts.
-2. Trace algorithms and numerical examples yourself.
-3. Attempt the practice problems before opening the solutions.
-4. Use the formula and revision sections before exams.
-5. Provide the next lecture transcript; the existing chapter grows until the chapter is complete.
-
-**Source integrity:** Each chapter identifies what the lecturer actually taught, independently added explanations, and unresolved diagram/source corrections. Original BITS slides/videos/transcripts remain in private storage, not committed to Git. [Study rules](STUDY-RULES.md).
+**Source policy:** [Study rules](STUDY-RULES.md). Chapter 5's slide deck has not been provided; independent worked examples are marked as such and missing source figures are not invented.
