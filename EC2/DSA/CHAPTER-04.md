@@ -880,28 +880,377 @@ RIGHT_ROTATE(Z):
 
 **Key exam idea:** Rotations move **links**, not keys. The middle subtree T must be preserved. Returning **Y**, not Z, matters because the caller may have to connect the *new* root to the original parent. Both exact rotation algorithms are in the professor's PDF p. 78.
 
-### 4.6.11 Ten rotation-only exercises, with answers
+### 4.6.11 Ten complete rotation problems — question first, solution second
 
-**[Lecture: PDF pp. 79–82]** In these exercises the instruction says to **perform the specified rotation**, regardless of whether an AVL imbalance demands it. The solution should preserve BST order; do not confuse this exercise with selecting the correct rotation for an actual imbalance.
+**Source:** Chapter 4 PDF pp. **79–82**, five LEFT_ROTATE questions (Q1–Q5) and five RIGHT_ROTATE questions (Q6–Q10). The source slides display a starting tree and four *picture* choices; a reader who cannot see those slides needs the complete original data. Each problem below therefore supplies the **starting tree**, the **instruction**, what to determine, the algorithmic reasoning and the **final tree**. The letter A/B/C/D is kept only to cross-check the slide; the answer does **not** depend on seeing it.
 
-The answers below reconstruct **child relationships** shown by the slides. Unmentioned branches are preserved. Q4 has an error in the displayed initial tree, addressed immediately below.
+**Reading the diagrams:** “L” means *left child* and “R” means *right child*. Indentation identifies the parent. These are BST pointer rotations, **not** insertion sequences; the question does *not* ask you to decide whether an AVL rotation is needed. In these ten questions, the operation is explicitly specified. The final structure must preserve the exact set of keys and their sorted inorder traversal.
 
-| Exercise | Task | New local root | Correct key relationships after rotation |
-|---|---|---|---|
-| Q1 | LEFT at 20 | 30 | 30.left=20, 30.right=40; 20.left=10, 20.right=25 |
-| Q2 | LEFT at 15 | 22 | 22.left=15, 22.right=30; 15.left=8 |
-| Q3 | LEFT at 40 | 60 | 60.left=40, 60.right=70; 40.left=20, 40.right=50; 50 retains 45 and 55 |
-| Q4 | LEFT at 25 | 35 | **Corrected for teaching:** 35.left=25, 35.right=45; 25.left=15, 25.right=30 |
-| Q5 | LEFT at 50 | 70 | 70.left=50, 70.right=90; 50.left=30, 50.right=60; 60 retains 55 and 65 |
-| Q6 | RIGHT at 30 | 20 | 20.left=10, 20.right=30; 30.left=25, 30.right=40 |
-| Q7 | RIGHT at 40 | 25 | 25.left=10, 25.right=40; 40.right=60 |
-| Q8 | RIGHT at 80 | 50 | 50.left=30, 50.right=80; 80.left=60 (with children 55,70), 80.right=90 |
-| Q9 | RIGHT at 65 | 45 | 45.right=65; 65.left=55 (55.right=60), 65.right=80 |
-| Q10 | RIGHT at 100 | 75 | 75.left=60 (with left child 50), 75.right=100; 100.left=90, 100.right=120 |
+**Recipe:** Identify Z (the node named in the problem), Y (the child on the rotating side), and T (the middle subtree). **LEFT(Z):** Y=Z.right; T=Y.left; set Y.left=Z and Z.right=T. **RIGHT(Z):** Y=Z.left; T=Y.right; set Y.right=Z and Z.left=T. Return Y as the new local root. Leave all outside branches intact.
 
-**[Needs source check: Q4]** The original PDF Q4 incorrectly repeats key **35**, which would violate unique BST keys. The professor tells students to treat the duplicate as **30** and also calls out a **45** correction in this discussion (transcript pp. 5–8). The Q4 result above uses the *corrected, mathematically consistent* values **15,25,30,35,45**, not a verbatim reproduction of the flawed initial slide.
+#### Exercise Q1 — LEFT_ROTATE(20)
 
-**Five-step self-check:** (1) Find Y, (2) find T, (3) move Y up, (4) reconnect Z and T on their correct sides, (5) compare the inorder key list **before and after**. If it changes, the rotation is wrong.
+**Question / given:** You are given the BST below. **Perform one LEFT rotation at node 20**. What is the new root of this local tree, how do the child links change, and which slide option shows the result?
+
+**Starting tree:**
+
+```text
+20
+├── L: 10
+└── R: 30
+    ├── L: 25
+    └── R: 40
+```
+
+**What you must find:** The rotated subtree root and *every* changed parent–child relationship. No node may be dropped.
+
+**Solve it step by step:**
+
+1. **Identify Z=20.** Because this is a LEFT rotation, **Y=30** is Z.right, the child that moves up.
+2. **Save T=25 (including all its descendants).** This is Y.left, the middle subtree. It must move, not disappear.
+3. **Rewire links:** Set **Y.left = Z** and **Z.right = 25**. The outside A subtree rooted at 10 stays where it was. The outside C subtree rooted at 40 stays where it was.
+4. **Return Y=30** as the rotated subtree root; reconnect it to its previous parent if this subtree was part of a larger tree.
+
+**Final tree (answer):**
+
+```text
+30
+├── L: 20
+│   ├── L: 10
+│   └── R: 25
+└── R: 40
+```
+
+**Check:** The inorder key sequence before and after is **10, 20, 25, 30, 40**; the BST property and every key are preserved. **Correct slide option: B.**
+
+#### Exercise Q2 — LEFT_ROTATE(15)
+
+**Question / given:** You are given the BST below. **Perform one LEFT rotation at node 15**. What is the new root of this local tree, how do the child links change, and which slide option shows the result?
+
+**Starting tree:**
+
+```text
+15
+├── L: 8
+└── R: 22
+    └── R: 30
+```
+
+**What you must find:** The rotated subtree root and *every* changed parent–child relationship. No node may be dropped.
+
+**Solve it step by step:**
+
+1. **Identify Z=15.** Because this is a LEFT rotation, **Y=22** is Z.right, the child that moves up.
+2. **Save T=NULL.** This is Y.left, the middle subtree. There is no middle subtree to move in this example.
+3. **Rewire links:** Set **Y.left = Z** and **Z.right = NULL**. The outside A subtree rooted at 8 stays where it was. The outside C subtree rooted at 30 stays where it was.
+4. **Return Y=22** as the rotated subtree root; reconnect it to its previous parent if this subtree was part of a larger tree.
+
+**Final tree (answer):**
+
+```text
+22
+├── L: 15
+│   └── L: 8
+└── R: 30
+```
+
+**Check:** The inorder key sequence before and after is **8, 15, 22, 30**; the BST property and every key are preserved. **Correct slide option: A.**
+
+#### Exercise Q3 — LEFT_ROTATE(40)
+
+**Question / given:** You are given the BST below. **Perform one LEFT rotation at node 40**. What is the new root of this local tree, how do the child links change, and which slide option shows the result?
+
+**Starting tree:**
+
+```text
+40
+├── L: 20
+└── R: 60
+    ├── L: 50
+    │   ├── L: 45
+    │   └── R: 55
+    └── R: 70
+```
+
+**What you must find:** The rotated subtree root and *every* changed parent–child relationship. No node may be dropped.
+
+**Solve it step by step:**
+
+1. **Identify Z=40.** Because this is a LEFT rotation, **Y=60** is Z.right, the child that moves up.
+2. **Save T=50 (including all its descendants).** This is Y.left, the middle subtree. It must move, not disappear.
+3. **Rewire links:** Set **Y.left = Z** and **Z.right = 50**. The outside A subtree rooted at 20 stays where it was. The outside C subtree rooted at 70 stays where it was.
+4. **Return Y=60** as the rotated subtree root; reconnect it to its previous parent if this subtree was part of a larger tree.
+
+**Final tree (answer):**
+
+```text
+60
+├── L: 40
+│   ├── L: 20
+│   └── R: 50
+│       ├── L: 45
+│       └── R: 55
+└── R: 70
+```
+
+**Check:** The inorder key sequence before and after is **20, 40, 45, 50, 55, 60, 70**; the BST property and every key are preserved. **Correct slide option: C.**
+
+#### Exercise Q4 — LEFT_ROTATE(25) (corrected source values)
+
+**Question / given:** You are given the BST below. **Perform one LEFT rotation at node 25**. What is the new root of this local tree, how do the child links change, and which slide option shows the result?
+
+**Starting tree:**
+
+```text
+25
+├── L: 15
+└── R: 35
+    ├── L: 30
+    └── R: 45
+```
+
+**What you must find:** The rotated subtree root and *every* changed parent–child relationship. No node may be dropped.
+
+**Solve it step by step:**
+
+1. **Identify Z=25.** Because this is a LEFT rotation, **Y=35** is Z.right, the child that moves up.
+2. **Save T=30 (including all its descendants).** This is Y.left, the middle subtree. It must move, not disappear.
+3. **Rewire links:** Set **Y.left = Z** and **Z.right = 30**. The outside A subtree rooted at 15 stays where it was. The outside C subtree rooted at 45 stays where it was.
+4. **Return Y=35** as the rotated subtree root; reconnect it to its previous parent if this subtree was part of a larger tree.
+
+**Final tree (answer):**
+
+```text
+35
+├── L: 25
+│   ├── L: 15
+│   └── R: 30
+└── R: 45
+```
+
+**Check:** The inorder key sequence before and after is **15, 25, 30, 35, 45**; the BST property and every key are preserved. **Correct slide option: B.**
+
+**Source correction:** The printed Q4 starting picture contains a duplicate **35** and a value later corrected during the lecture. The professor instructs students to treat the duplicate as **30** and also corrects **40→45** during discussion. The starting tree and answer shown here use the **corrected, valid unique-key BST**. They are **not** an unaltered transcription of the flawed slide.
+
+#### Exercise Q5 — LEFT_ROTATE(50)
+
+**Question / given:** You are given the BST below. **Perform one LEFT rotation at node 50**. What is the new root of this local tree, how do the child links change, and which slide option shows the result?
+
+**Starting tree:**
+
+```text
+50
+├── L: 30
+└── R: 70
+    ├── L: 60
+    │   ├── L: 55
+    │   └── R: 65
+    └── R: 90
+```
+
+**What you must find:** The rotated subtree root and *every* changed parent–child relationship. No node may be dropped.
+
+**Solve it step by step:**
+
+1. **Identify Z=50.** Because this is a LEFT rotation, **Y=70** is Z.right, the child that moves up.
+2. **Save T=60 (including all its descendants).** This is Y.left, the middle subtree. It must move, not disappear.
+3. **Rewire links:** Set **Y.left = Z** and **Z.right = 60**. The outside A subtree rooted at 30 stays where it was. The outside C subtree rooted at 90 stays where it was.
+4. **Return Y=70** as the rotated subtree root; reconnect it to its previous parent if this subtree was part of a larger tree.
+
+**Final tree (answer):**
+
+```text
+70
+├── L: 50
+│   ├── L: 30
+│   └── R: 60
+│       ├── L: 55
+│       └── R: 65
+└── R: 90
+```
+
+**Check:** The inorder key sequence before and after is **30, 50, 55, 60, 65, 70, 90**; the BST property and every key are preserved. **Correct slide option: C.**
+
+#### Exercise Q6 — RIGHT_ROTATE(30)
+
+**Question / given:** You are given the BST below. **Perform one RIGHT rotation at node 30**. What is the new root of this local tree, how do the child links change, and which slide option shows the result?
+
+**Starting tree:**
+
+```text
+30
+├── L: 20
+│   ├── L: 10
+│   └── R: 25
+└── R: 40
+```
+
+**What you must find:** The rotated subtree root and *every* changed parent–child relationship. No node may be dropped.
+
+**Solve it step by step:**
+
+1. **Identify Z=30.** Because this is a RIGHT rotation, **Y=20** is Z.left, the child that moves up.
+2. **Save T=25 (including all its descendants).** This is Y.right, the middle subtree. It must move, not disappear.
+3. **Rewire links:** Set **Y.right = Z** and **Z.left = 25**. The outside A subtree rooted at 10 stays where it was. The outside C subtree rooted at 40 stays where it was.
+4. **Return Y=20** as the rotated subtree root; reconnect it to its previous parent if this subtree was part of a larger tree.
+
+**Final tree (answer):**
+
+```text
+20
+├── L: 10
+└── R: 30
+    ├── L: 25
+    └── R: 40
+```
+
+**Check:** The inorder key sequence before and after is **10, 20, 25, 30, 40**; the BST property and every key are preserved. **Correct slide option: B.**
+
+#### Exercise Q7 — RIGHT_ROTATE(40)
+
+**Question / given:** You are given the BST below. **Perform one RIGHT rotation at node 40**. What is the new root of this local tree, how do the child links change, and which slide option shows the result?
+
+**Starting tree:**
+
+```text
+40
+├── L: 25
+│   └── L: 10
+└── R: 60
+```
+
+**What you must find:** The rotated subtree root and *every* changed parent–child relationship. No node may be dropped.
+
+**Solve it step by step:**
+
+1. **Identify Z=40.** Because this is a RIGHT rotation, **Y=25** is Z.left, the child that moves up.
+2. **Save T=NULL.** This is Y.right, the middle subtree. There is no middle subtree to move in this example.
+3. **Rewire links:** Set **Y.right = Z** and **Z.left = NULL**. The outside A subtree rooted at 10 stays where it was. The outside C subtree rooted at 60 stays where it was.
+4. **Return Y=25** as the rotated subtree root; reconnect it to its previous parent if this subtree was part of a larger tree.
+
+**Final tree (answer):**
+
+```text
+25
+├── L: 10
+└── R: 40
+    └── R: 60
+```
+
+**Check:** The inorder key sequence before and after is **10, 25, 40, 60**; the BST property and every key are preserved. **Correct slide option: C.**
+
+#### Exercise Q8 — RIGHT_ROTATE(80)
+
+**Question / given:** You are given the BST below. **Perform one RIGHT rotation at node 80**. What is the new root of this local tree, how do the child links change, and which slide option shows the result?
+
+**Starting tree:**
+
+```text
+80
+├── L: 50
+│   ├── L: 30
+│   └── R: 60
+│       ├── L: 55
+│       └── R: 70
+└── R: 90
+```
+
+**What you must find:** The rotated subtree root and *every* changed parent–child relationship. No node may be dropped.
+
+**Solve it step by step:**
+
+1. **Identify Z=80.** Because this is a RIGHT rotation, **Y=50** is Z.left, the child that moves up.
+2. **Save T=60 (including all its descendants).** This is Y.right, the middle subtree. It must move, not disappear.
+3. **Rewire links:** Set **Y.right = Z** and **Z.left = 60**. The outside A subtree rooted at 30 stays where it was. The outside C subtree rooted at 90 stays where it was.
+4. **Return Y=50** as the rotated subtree root; reconnect it to its previous parent if this subtree was part of a larger tree.
+
+**Final tree (answer):**
+
+```text
+50
+├── L: 30
+└── R: 80
+    ├── L: 60
+    │   ├── L: 55
+    │   └── R: 70
+    └── R: 90
+```
+
+**Check:** The inorder key sequence before and after is **30, 50, 55, 60, 70, 80, 90**; the BST property and every key are preserved. **Correct slide option: D.**
+
+#### Exercise Q9 — RIGHT_ROTATE(65)
+
+**Question / given:** You are given the BST below. **Perform one RIGHT rotation at node 65**. What is the new root of this local tree, how do the child links change, and which slide option shows the result?
+
+**Starting tree:**
+
+```text
+65
+├── L: 45
+│   └── R: 55
+│       └── R: 60
+└── R: 80
+```
+
+**What you must find:** The rotated subtree root and *every* changed parent–child relationship. No node may be dropped.
+
+**Solve it step by step:**
+
+1. **Identify Z=65.** Because this is a RIGHT rotation, **Y=45** is Z.left, the child that moves up.
+2. **Save T=55 (including all its descendants).** This is Y.right, the middle subtree. It must move, not disappear.
+3. **Rewire links:** Set **Y.right = Z** and **Z.left = 55**. The outside A subtree is empty. The outside C subtree rooted at 80 stays where it was.
+4. **Return Y=45** as the rotated subtree root; reconnect it to its previous parent if this subtree was part of a larger tree.
+
+**Final tree (answer):**
+
+```text
+45
+└── R: 65
+    ├── L: 55
+    │   └── R: 60
+    └── R: 80
+```
+
+**Check:** The inorder key sequence before and after is **45, 55, 60, 65, 80**; the BST property and every key are preserved. **Correct slide option: B.**
+
+#### Exercise Q10 — RIGHT_ROTATE(100)
+
+**Question / given:** You are given the BST below. **Perform one RIGHT rotation at node 100**. What is the new root of this local tree, how do the child links change, and which slide option shows the result?
+
+**Starting tree:**
+
+```text
+100
+├── L: 75
+│   ├── L: 60
+│   │   └── L: 50
+│   └── R: 90
+└── R: 120
+```
+
+**What you must find:** The rotated subtree root and *every* changed parent–child relationship. No node may be dropped.
+
+**Solve it step by step:**
+
+1. **Identify Z=100.** Because this is a RIGHT rotation, **Y=75** is Z.left, the child that moves up.
+2. **Save T=90 (including all its descendants).** This is Y.right, the middle subtree. It must move, not disappear.
+3. **Rewire links:** Set **Y.right = Z** and **Z.left = 90**. The outside A subtree rooted at 60 stays where it was. The outside C subtree rooted at 120 stays where it was.
+4. **Return Y=75** as the rotated subtree root; reconnect it to its previous parent if this subtree was part of a larger tree.
+
+**Final tree (answer):**
+
+```text
+75
+├── L: 60
+│   └── L: 50
+└── R: 100
+    ├── L: 90
+    └── R: 120
+```
+
+**Check:** The inorder key sequence before and after is **50, 60, 75, 90, 100, 120**; the BST property and every key are preserved. **Correct slide option: D.**
+
+**Final self-test:** Close the answer portion and solve any two random questions again. Before looking at the final tree, say out loud: *What is Z? What is Y? Where does the middle subtree T go? What is the returned local root?* If you can explain those four facts, you no longer need the original multiple-choice slide.
 
 ### 4.6.12 From visual patterns to the IDENTIFY_ROTATION decision algorithm
 
