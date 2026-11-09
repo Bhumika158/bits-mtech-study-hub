@@ -1491,6 +1491,289 @@ After each insertion, apply AVL rebalancing. Specifically show: (1) the tree aft
 - Any extra exercise file the professor might have distributed was **not supplied**. The ten slide tasks and reconstructed insertion dry runs above are the available source-backed practice.
 
 
+
+## 4.7 Rank and Range Queries — ordered keys matter [Lecture 04: October 31, PDF pp. 98–105]
+
+**Source boundary:** This section was actually covered in the October 31 recording, which opens by reviewing AVL and then introduces rank/range. We now have both the transcript **and the original Chapter 4 slides**, including algorithms and illustrations. Everything needed to solve the problems appears below; the slide is a source reference, not a prerequisite.
+
+### 4.7.1 First, what is the question?
+
+Suppose a dictionary has **keys** [10,20,25,30,35,40,50,60,70] in sorted order. They may be IDs, scores or dates; the associated values do not determine ordering.
+
+**Rank question:** “What position does key **35** occupy in ascending key order?” Equivalently, “how many keys are strictly smaller than 35?”
+
+**Range question:** “Which keys fall between **25 and 60**, inclusive?”
+
+**Answers before algorithms:**
+- Smaller keys than 35 are **10,20,25,30** — four keys. Its **zero-based rank is 4**; its **one-based position is 5**.
+- The keys in inclusive range [25,60] are **25,30,35,40,50,60** — six entries, returned in sorted order.
+
+**Important slide convention discrepancy:** PDF p. 99 defines rank as the **number smaller** (zero-based): rank(35)=4. But the pseudocode on pp. 100 and 102 adds **+1**, and p. 103 calls rank(35)=5 (one-based). The professor says either convention can be used. **Always state which convention you are using.** In this guide, **rank0(x)=number of smaller keys**; **position1(x)=rank0(x)+1** for an existing key.
+
+### 4.7.2 Why a hash table has to scan
+
+**Question:** “Given a normal unordered hash-table dictionary H, find the rank of an existing key 35.” There is no automatic sorted traversal: the hash function groups entries by slot, not numerical key order. Search for 35 tells us only that 35 exists, **not how many smaller keys exist elsewhere**.
+
+**Solution:**
+1. Iterate over **every active entry** in H.
+2. Count keys smaller than 35, and separately check that 35 exists.
+3. Return count for zero-based rank or count+1 for one-based position.
+
+~~~text
+RANK_HASH_TABLE(H, x):
+    smaller = 0
+    found = false
+    for each active (key,value) in H:
+        if key == x: found = true
+        if key < x: smaller = smaller + 1
+    if not found: return NOT_FOUND
+    return smaller            # zero-based rank
+    # Or return smaller+1 for one-based position
+~~~
+
+**Why O(n)?** Every one of n stored keys could affect the count. The ordinary hash table has no built-in ordering or subtree-size information.
+
+**Range in a hash table — full problem:** “Given H, return every record whose key is between L=25 and R=60, inclusive.”
+
+~~~text
+RANGE_HASH_TABLE(H,L,R):
+    if L > R: return []
+    result = []
+    for each active (key,value) in H:
+        if L <= key <= R:
+            append (key,value) to result
+    return result
+~~~
+
+The scan is **O(n)**. **Output order is not guaranteed** because hash-table iteration generally isn't sorted by key. If the question requires sorted output, explicitly sort the matches (additional O(r log r) for r results). The algorithm from slide p. 101 returns matches, not necessarily sorted.
+
+### 4.7.3 The BST/AVL alternative — problem data included
+
+**Question:** In the following BST, calculate the rank of 35 and report keys in [25,60]. The same algorithms work on a valid AVL because it is also a BST. A balanced AVL additionally ensures logarithmic tree height.
+
+**Given starting tree:**
+
+~~~text
+                 40
+               /    \
+             20      60
+            /  \    /  \
+          10   30  50  70
+              /  \
+             25  35
+~~~
+
+**New field needed for efficient rank:** Store **size** at each node: size(NULL)=0; size(node)=1+size(left)+size(right).
+
+| Node | Size of subtree |
+|---|---:|
+| 10,25,35,50,70 | 1 each |
+| 30 | 3 |
+| 20 | 5 |
+| 60 | 3 |
+| 40 | 9 |
+
+The root's left subtree has 5 keys, the root itself is another key, and the right subtree has 3. **Maintaining size fields during insert, delete and rotations** is necessary for fast rank queries. If you recursively count nodes from scratch at every step, the advertised O(h) rank algorithm no longer follows.
+
+### 4.7.4 Rank(35) — full dry run, with an explicit answer
+
+**Ask:** Find number of keys strictly smaller than 35 (**zero-based rank**) and also its one-based position.
+
+**Algorithm:**
+
+~~~text
+COUNT_LESS(root,x):
+    count = 0
+    while root != NULL:
+        if x <= root.key:
+            root = root.left
+        else:
+            count = count + SIZE(root.left) + 1
+            root = root.right
+    return count
+
+RANK_BST(root,x):
+    if BST_SEARCH(root,x) == NOT_FOUND: return NOT_FOUND
+    return COUNT_LESS(root,x)  # zero-based
+    # Add 1 if one-based position is requested
+~~~
+
+**Trace on the supplied tree:**
+
+| Current node | Compare x=35 | Action | Running count |
+|---|---|---|---:|
+| 40 | 35 < 40 | Go left; 40 and its right subtree aren't smaller | 0 |
+| 20 | 35 > 20 | Add size(20.left)=1 plus node 20; go right | 2 |
+| 30 | 35 > 30 | Add size(30.left)=1 plus node 30; go right | 4 |
+| 35 | 35 = 35 | Go left, add nothing | 4 |
+| NULL | Stop | Return count | **4** |
+
+**Final answer:** **rank0(35)=4**; **position1(35)=5**. Both are correct with their declared convention. This resolves the slides' mixed use rather than pretending they are identical.
+
+**Why O(h)?** At every node we go down *one branch* and consult a stored size in O(1). With correct maintained size metadata, **O(h)** time, i.e., **O(log n)** on AVL and worst-case **O(n)** on a skewed ordinary BST.
+
+### 4.7.5 Range [25,60] — show what is pruned
+
+**Ask:** On the same starting tree, return all keys **L<=key<=R**, with L=25 and R=60, in ascending order.
+
+**Algorithm (inorder traversal with pruning):**
+
+~~~text
+RANGE_BST(node,L,R):
+    if node == NULL or L > R: return
+    if node.key > L:
+        RANGE_BST(node.left,L,R)
+    if L <= node.key <= R:
+        OUTPUT node.key
+    if node.key < R:
+        RANGE_BST(node.right,L,R)
+~~~
+
+**Trace:**
+1. Start 40: it is within range; recursively inspect promising left subtree first.
+2. At 20: 20<25, so **skip node 10 and the entire left subtree**; continue right to 30.
+3. At 30: left child 25 is in range → output **25**; then output **30**; then right child 35 → output **35**.
+4. Return to 40 → output **40**.
+5. Go right to 60. Visit its left subtree → output **50**, then output **60**. Because 60=upper bound, **skip right subtree (70)**.
+
+**Final answer:** **[25,30,35,40,50,60]**, ascending. Exactly six keys. **Performance:** O(h+r) when reporting r keys, so **O(log n+r)** for AVL/balanced BST, worst **O(n)** for a skewed BST. Auxiliary recursion stack O(h). **Unlike rank, ordinary BST ordering is sufficient; range reporting does not require subtree sizes.**
+
+**Common pitfalls:** Count **keys**, not their values. State inclusive/exclusive bounds. Report rank's indexing convention. Do not blindly count each left subtree if stored sizes were never maintained.
+
+---
+
+## 4.8 k-d Trees — searching by multiple coordinates [Lecture 04, PDF pp. 106–117]
+
+**Source boundary:** The professor gives a **brief conceptual introduction** to k-dimensional trees, explains x/y median splitting and mentions nearest-neighbor search. The more detailed construction, variants and nearest-neighbor pseudocode below are expanded from the Chapter 4 **slides**, not all demonstrated verbally in this recording. They are included to make the repository independently useful.
+
+### 4.8.1 What problem does a k-d tree solve?
+
+**Question:** You have locations (x,y), such as hospitals plotted on a map. How can you organize points so you can quickly find locations in a rectangular region or a nearby point?
+
+A 2-D point has **two coordinates**, a 3-D point has **three**; k in k-d tree means the number of **coordinate dimensions**, **not** the number of dictionary values or the number of children. A k-d tree is still **binary**: each split divides the space into two sides.
+
+A conventional BST compares one key along one axis of ordering. A point k-d tree changes the coordinate used at successive levels: in 2D use **x at depth 0**, **y at depth 1**, **x at depth 2**, and repeat. Other implementations may choose the coordinate with the greatest spread at each node; the selected rule must be stated.
+
+### 4.8.2 Full construction problem — the slide's seven points
+
+**Given:** The point set **P={(2,3),(4,7),(5,4),(6,5),(7,2),(8,1),(9,6)}**.
+
+**Ask:** Construct a **balanced 2-D point k-d tree**, choosing the median of the active axis at each recursive level and alternating x/y.
+
+**Step 1 — x split at depth 0:** Sort by x:
+(2,3),(4,7),(5,4),**(6,5)**,(7,2),(8,1),(9,6).
+
+The median is **(6,5)**, so it becomes root. The three points with x<6 go left, the three with x>6 go right.
+
+**Step 2 — y split at depth 1:**
+- Left group {(2,3),(4,7),(5,4)} sorted by y → (2,3),**(5,4)**,(4,7); left child is **(5,4)**.
+- Right group {(7,2),(8,1),(9,6)} sorted by y → (8,1),**(7,2)**,(9,6); right child is **(7,2)**.
+
+**Step 3 — depth 2 x split:** Each remaining side contains one point, so attach them as leaves.
+
+**Complete final tree:**
+
+~~~text
+                       (6,5)  [x]
+                     /             \
+               (5,4) [y]         (7,2) [y]
+                /     \           /     \
+            (2,3)   (4,7)      (8,1)   (9,6)
+~~~
+
+**Check:** Root x split puts points x<6 on left, x>6 on right. Node (5,4) compares **y**: y=3 left, y=7 right. Node (7,2) compares **y**: y=1 left, y=6 right. This is precisely the seven-point example in PDF pp. 113–114; the complete tree is shown here so no slide is required.
+
+**Implementation (supplementary reconstruction, not verbatim slide code):**
+
+~~~text
+BUILD_KD(points,depth,k):
+    if points empty: return NULL
+    axis = depth mod k                # in 2D: x,y,x,y,...
+    sort points by coordinate axis, using a consistent tie rule
+    mid = floor(length(points)/2)
+    node = points[mid]
+    node.left = BUILD_KD(points before mid,depth+1,k)
+    node.right = BUILD_KD(points after mid,depth+1,k)
+    return node
+~~~
+
+This pedagogical implementation sorts at each level, approximately **O(n log² n)** for balanced median partitions with ordinary sorting; more careful median selection can improve construction. The transcript itself does **not** teach this complexity bound.
+
+### 4.8.3 Point k-d tree versus region k-d tree
+
+- **Point k-d tree:** Stores individual points at nodes; node coordinate supplies its splitting plane. That is the seven-point example above.
+- **Region k-d tree:** Recursively partitions geometric regions; points may be stored in leaf-region buckets. The slide's illustration begins with **0<=x<=10, 0<=y<=10**, first splits at **x=5**, then splits each half at **y=5**, producing four rectangular quadrants.
+
+The dividing boundary requires a consistent convention: e.g., points exactly on x=5 must be assigned to one side or handled as boundary cases. The course slide does not prescribe every possible tie policy.
+
+### 4.8.4 Nearest-neighbor search — complete question and solution
+
+**Question (independently constructed using the slide's point set):** In the seven-point tree above, which stored point is closest in **Euclidean distance** to query Q=(8.2,1.4)?
+
+**Given:** Use ordinary Euclidean distance, and use the same x/y axes as the built tree.
+
+**Method:**
+1. At a node, compare the query coordinate in the node's splitting axis and search the **near side** first.
+2. Track the closest point seen so far.
+3. Before skipping the **far side**, compare the perpendicular distance from query to the node's split plane against the best known point distance. If the plane is close enough, search the far side too.
+4. Return the closest point found.
+
+**Dry run:**
+- Root (6,5), x split: Q.x=8.2>6, so go **right** to (7,2).
+- At (7,2), y split: Q.y=1.4<2, so go **left** to (8,1).
+- At (8,1), distance to Q is sqrt((8.2−8)²+(1.4−1)²) = sqrt(0.20) ≈ **0.447**. This is the best so far.
+- Back at (7,2), distance from Q to plane y=2 is **0.6**, which exceeds 0.447. Its other branch cannot produce a closer point, so **prune** (9,6).
+- Back at root (6,5), distance from Q to plane x=6 is **2.2**, also larger than 0.447. **Prune** the entire left branch.
+- **Answer: point (8,1), distance ≈0.447.**
+
+~~~text
+KD_NEAREST(node,Q,depth,best):
+    if node == NULL: return best
+    if best is NULL or DIST2(Q,node.point) < DIST2(Q,best):
+        best = node.point
+    axis = depth mod k
+    if Q[axis] < node.point[axis]:
+        near = node.left; far = node.right
+    else:
+        near = node.right; far = node.left
+    best = KD_NEAREST(near,Q,depth+1,best)
+    delta = Q[axis] - node.point[axis]
+    if delta*delta <= DIST2(Q,best):
+        best = KD_NEAREST(far,Q,depth+1,best)
+    return best
+~~~
+
+**DIST2** is squared Euclidean distance; comparing squared distances avoids unnecessary square roots. A tie policy may be needed if several points have the same distance. The algorithm is from the method in slides pp. 115–116 with this implementation refinement clearly **supplementary**.
+
+**Complexity warning:** Nearest-neighbor search can examine **all n points in the worst case: O(n)**. It can be much faster in balanced, favorably distributed low-dimensional data, but **O(log n) is not an unconditional average-case guarantee**. Search cost degrades with dimension and geometry.
+
+### 4.8.5 Rank/range versus k-d: choose for the query
+
+| Question you need to answer | Suitable structure | Why |
+|---|---|---|
+| Value for one exact key | Hash table | Expected fast exact lookup with suitable hashing |
+| Position of key in sorted order | BST/AVL **with subtree sizes** | Count entire known-smaller subtrees |
+| All keys between L and R | BST/AVL | Preserve ordering, prune irrelevant branches |
+| Points inside a geometric box | k-d tree | Partition spatial coordinates |
+| Closest point to a location | k-d tree | Explore nearby region, prune distant regions |
+
+**Chapter 4 ends here in the October 31 recording.** The following lecture material starts **Chapter 5**; do not add greedy algorithms or knapsack to this chapter.
+
+### 4.8.6 Chapter 4 final practice: complete questions and answers
+
+**Q31. What is rank(35) in the nine-key tree shown in §4.7.3?** Four keys are smaller → **zero-based rank 4**; **one-based position 5**. Always declare convention.
+
+**Q32. Why can an ordinary hash table not answer rank in O(1) merely by hashing the query key?** Hash index identifies an entry's bucket, not how many other keys are numerically smaller. Scan all active keys → O(n), barring extra ordering/indexing.
+
+**Q33. What metadata lets a BST answer rank in O(h)?** Maintain **subtree size** at each node and update it on insert/delete/rotation. Without this, counting subtree nodes may take extra traversal time.
+
+**Q34. What does RANGE_BST(root,25,60) return for §4.7.3?** **[25,30,35,40,50,60]** in order. Skip subtree rooted at 10 because its keys are too small, and skip node 70 because it exceeds 60.
+
+**Q35. Build the 2-D k-d tree for the seven points in §4.8.2. What are the root and its children?** Root **(6,5)** (x median), left **(5,4)** (y median of left group), right **(7,2)** (y median of right group). Leaves as drawn in §4.8.2.
+
+**Q36. Why is it safe to prune a far k-d subtree during nearest-neighbor search?** If the minimum possible distance from the query to the region's separating plane is already greater than the current best point distance, that entire subtree cannot contain a closer point. Example Q=(8.2,1.4): prune across y=2 because 0.6>0.447.
+
+
 ## Practice and exam-style answers
 
 **How to use:** Answer each question *before* reading the answer. These questions are **independently authored practice**, not claims of actual previous BITS exam questions. All numerical examples are worked with explicit assumptions.
