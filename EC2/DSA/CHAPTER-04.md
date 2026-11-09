@@ -18,7 +18,7 @@ This chapter solves a single problem: **How can a computer store information aga
 7. Binary Search Tree = store keys in order, supporting search and sorted traversal.
 8. AVL Tree = keep BST height small even after updates by rebalancing.
 
-**Lecture boundary:** Session 01 is labeled **Oct 3, 2026** in its recording (Dictionary ADT through Universal Hashing, slide PDF pp. 4–47). Session 02 is labeled **Oct 10, 2026** (Bloom filters through the AVL introduction, PDF pp. 48–97), although initially described as Oct 9; the actual date remains a metadata discrepancy. The professor intends to return to AVL in a subsequent lecture. **Slides pp. 98–117: rank/range queries and k-d trees are deferred** until supplied lecture transcripts confirm coverage.
+**Lecture boundary:** Session 01 is labeled **Oct 3, 2026** in its recording (Dictionary ADT through Universal Hashing, slide PDF pp. 4–47). Session 02 is labeled **Oct 10, 2026** (Bloom filters through the AVL introduction, PDF pp. 48–97), although initially described as Oct 9; the actual date remains a metadata discrepancy. The professor intends to return to AVL in a subsequent lecture. **Slides pp. 98–117: rank/range queries and k-d trees were introduced in Lecture 04 on October 31, 2026, and are now explained in §§4.7–4.8.**
 
 ### How to read this document
 
@@ -1924,7 +1924,7 @@ Read these aloud without opening the explanation; if you cannot explain one, ret
 
 ## Source integrity, corrections, and what comes next
 
-**Original material supplied:** one provisional 118-page Chapter 4 slide deck (generated 23 Oct 2026), first lecture transcript labeled 3 Oct 2026 (1h42m53s), second labeled 10 Oct 2026 (1h39m7s), and third labeled **24 Oct 2026 (1h55m4s)**. The second lecture was initially described as Oct 9; **recording label** is used provisionally. The same deck spans both and later lectures.
+**Original material supplied:** one provisional 118-page Chapter 4 slide deck (generated 23 Oct 2026), lecture transcripts dated **3 Oct 2026 (1h42m53s)**, **10 Oct 2026 (1h39m7s)**, **24 Oct 2026 (1h55m4s)** and **31 Oct 2026 (1h55m32s)**. The October 31 recording completes Chapter 4 and starts Chapter 5. The second lecture was initially described as Oct 9; **recording label** is used provisionally. The same deck spans both and later lectures.
 
 **Important corrections and caveats:**
 1. Professor flagged a double-hashing worked-example issue near **slide/PDF p. 40**. The independently calculated example here is **not** presented as a corrected copy of his slide.
@@ -1932,9 +1932,9 @@ Read these aloud without opening the explanation; if you cannot explain one, ret
 3. Slide p. 96's AVL delete pseudocode appears to copy a successor's **key** without its **value**. In an actual key–value dictionary, copy both.
 4. Slide p. 61's sorted-array midpoint expression is ambiguous as rendered; we give the standard safe arithmetic expression.
 5. The professor's **Bloom filter number-of-hashes and bit-count questions were left open in the lecture**. Our full derivation and numerical answers are added as **Additional explanation**, not represented as teacher-provided answers.
-6. Rank/range queries and k-d trees appear on **PDF pp. 98–117**, but are **not established as taught in these two transcripts**. Their full explanations will be added when corresponding sessions are supplied.
-7. This text is independently organized for study and does **not** guarantee coverage of unforeseen exam questions. The slide deck is provisional; image-only examples require comparison with the final updated deck.
+6. Rank/range queries and k-d trees appear on **PDF pp. 98–117** and were introduced on **October 31, 2026**. These are covered in §§4.7–4.8, with detailed k-d algorithms marked as slide-supported/supplementary where not fully discussed orally.
+7. The October 31 recording now provides lecture evidence for rank/range and a brief k-d introduction; §§4.7–4.8 add self-contained verified slide explanations and explicitly labeled supplementary examples. This text does **not** guarantee coverage of unforeseen exam questions. The slide deck is provisional; image-only examples require comparison with the final updated deck.
 
 **Programmatic reference:** The repository also retains a separate [Python AVL + Bloom planning script](reference_code.py) for executable exercises. Python code is a **supplementary implementation**, not professor-supplied source. Git history preserves earlier material and corrections.
 
-**How to study in order:** Read 0, 4.1, 4.2, 4.3, 4.4, 4.5, then 4.6.1–4.6.18 → solve Q1–Q30 without answers → check your gaps → review the formula table. Next lecture can be added to this same Chapter 4 document without creating a separate cluster of lesson files.
+**How to study in order:** Read 0, 4.1, 4.2, 4.3, 4.4, 4.5, then 4.6.1–4.6.18, **4.7 and 4.8**, then solve Q1–Q36 without answers → check your gaps → review the formula table. Chapter 4 is complete to the supplied lecture boundary. The October 31 lecture continues in the separate [Chapter 5 master guide](CHAPTER-05.md).
