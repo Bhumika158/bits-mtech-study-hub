@@ -1,0 +1,438 @@
+# Chapter 5 — Algorithm Design Paradigms: Greedy Methods (Lecture 04)
+
+> **Single self-contained teaching guide for material reached in the October 31, 2026 lecture.** Start here even without the recording. Each worked question includes the **full givens**, exact task, selection rule, step-by-step reasoning, final answer and verification. Source labels distinguish the professor's explanation from extra teaching material.
+
+## Sources and boundaries
+
+- **[LECTURE]** Transcript titled Data Structures and Algorithms Design, recorded **October 31, 2026**, **1h 55m 32s**. The professor finishes Chapter 4 (rank/range, k-d trees) and begins Chapter 5.
+- **[NOT PROVIDED]** The separate Chapter 5 slide deck. The professor temporarily shared the slides during class, refers to **slide 29/30** for minimum-spanning-tree graphs, and says the full deck will be shared later. We do **not** claim to have checked any Chapter 5 slide table, graph, diagram or pseudocode against that missing source.
+- **[LECTURE] Topics actually discussed:** greedy versus divide-and-conquer and dynamic programming (introductory comparison); optimization/local/global optimum; general greedy pattern; 0/1 and fractional knapsack with three selection strategies; minimum spanning tree; Kruskal and Prim and one verbal graph walkthrough.
+- **[DEFERRED]** Dijkstra's algorithm was explicitly left to the **next lecture**. Divide-and-conquer/dynamic programming were introduced briefly, **not taught as full algorithm modules**. Do not infer exam coverage from an unavailable syllabus.
+- **[ADDITIONAL EXPLANATION]** Definitions, proofs, runnable pseudocode and *complete independent examples* below are added for new readers. In particular, the original knapsack item table and MST graph are **not fully reconstructible** from the transcript, so we use clearly declared independent datasets instead of inventing their missing values.
+
+## Chapter map
+
+1. [Why an algorithm can be correct but not optimal](#51-optimization-and-algorithm-design)
+2. [Greedy choices and their limitations](#52-the-greedy-approach)
+3. [Knapsack: indivisible versus fractional](#53-knapsack-two-different-problems)
+4. [Minimum spanning tree: connect everything cheaply](#54-minimum-spanning-tree-mst)
+5. [Kruskal's algorithm](#55-kruskals-algorithm)
+6. [Prim's algorithm](#56-prims-algorithm)
+7. [Solved exam practice and revision](#57-fully-solved-practice)
+
+---
+
+## 5.1 Optimization and algorithm design
+
+### Question 1 — What makes an optimization problem different?
+
+Imagine selecting items for a bag with limited carrying weight. You could choose several valid combinations. The question isn't merely “can I fill it?”; the task is **choose a feasible combination that achieves the highest total value**.
+
+An **optimization problem** specifies:
+- **Candidates:** available items, graph edges, routes or decisions.
+- **Constraints:** bag capacity, connectivity, avoiding cycles, budgets, etc.
+- **Objective function:** a numerical quantity to **maximize** (profit, value) or **minimize** (distance, total cost).
+- **Feasible solution:** satisfies all constraints.
+- **Optimal solution:** the feasible solution with the best objective value.
+
+**[LECTURE]** Professor's intuitive examples include maximizing profit/marks, minimizing travel distance or execution cost and choosing items for a capacity-limited bag.
+
+**Subtlety for exams:** Being *correct/feasible* and being *optimal* are separate. A feasible route from A to D may be longer than the shortest route. A greedy algorithm can produce a feasible answer without necessarily producing the globally optimal value.
+
+### Three design paradigms (the professor's overview)
+
+| Paradigm | How it works | Helpful mental image |
+|---|---|---|
+| **Greedy** | Make the best locally available decision according to a fixed rule, usually committing to it | Choose the next promising item/edge |
+| **Divide and conquer** | Split problem into smaller subproblems, solve and combine results | Merge sort |
+| **Dynamic programming (DP)** | Identify overlapping subproblems and reuse saved results | Store solutions in a table/memo |
+
+**[ADDITIONAL EXPLANATION]** These methods aren't mutually exclusive labels for every algorithm. Some problems can be solved using different methods; the trade-offs and correctness arguments vary. **Only greedy was developed in depth in this lecture.**
+
+---
+
+## 5.2 The greedy approach
+
+### What does “local best” actually mean?
+
+A **local greedy choice** means “best according to my selected criterion *at this step*,” e.g., lowest outgoing edge weight from the current frontier, highest item value, or highest value per unit weight. It need not be the best *entire solution*.
+
+A **global optimum** considers the total objective over complete feasible solutions. The professor repeatedly contrasts choosing the immediately smaller next edge with comparing entire route costs.
+
+### Question 2 — Does choosing the cheapest next road always give the shortest route?
+
+**Given graph [ADDITIONAL EXPLANATION: complete independent illustration of professor's A/B/C/D idea]:**
+
+| Directed edge | Distance |
+|---|---:|
+| A→B | 2 |
+| A→C | 4 |
+| B→D | 10 |
+| C→D | 1 |
+
+**Ask:** Starting at A, choose the cheapest immediate outgoing road. What path results, and is it globally shortest?
+
+**Solution:**
+1. At A, greedy chooses **A→B (2)** over A→C (4).
+2. From B the only route is B→D (10).
+3. Total greedy distance = **2+10=12**.
+4. Consider the alternative A→C→D: **4+1=5**.
+5. **Answer:** Locally cheap choice gives **12**, while global shortest among shown paths is **5**.
+
+**Lesson:** A locally best edge is not proof of a globally shortest path. The professor uses this principle to introduce the greedy method; **this particular full edge table is an independent teaching example**, not copied from a Chapter 5 slide.
+
+### Is greedy “always faster”?
+
+**[LECTURE]** The professor describes greedy as attractive for relatively quick solutions. **[ADDITIONAL PRECISION]** It is **not a theorem** that every greedy implementation is faster than every alternative. Sorting candidates may cost O(n log n), and a greedy heuristic can be fast yet suboptimal. Conversely, some greedy algorithms are **provably optimal**, including fractional knapsack (with value/weight ordering), Kruskal and Prim on their stated assumptions. The proof of optimality depends on the **problem structure and selection rule**.
+
+### Generic greedy template
+
+~~~text
+GREEDY(candidates):
+    solution = empty
+    while solution is not complete and candidates remain:
+        c = CHOOSE_BEST(candidates)       # problem-specific greedy rule
+        remove c from candidates
+        if FEASIBLE(solution,c):
+            add c to solution
+    return solution
+~~~
+
+**Which pieces change?** CHOOSE_BEST chooses value, ratio, low weight or edge; FEASIBLE tests capacity or whether a graph edge causes a cycle; COMPLETE checks whether enough items/vertices have been selected.
+
+**Two ideas needed for a proof of optimality [ADDITIONAL EXPLANATION]:**
+1. **Greedy-choice property:** some optimal solution can be made to include the greedy first choice without worsening its objective.
+2. **Optimal substructure:** after that choice, a remaining optimal subproblem remains.
+
+A small example where greedy fails is sufficient to disprove “greedy always works” for a given strategy.
+
+---
+
+## 5.3 Knapsack: two different problems
+
+### The exact ask
+
+You receive **n items**, item i has weight w[i] and value v[i], and the knapsack has weight capacity **W**. You seek the largest total value without exceeding W.
+
+**0/1 knapsack:** each item is either taken completely (x[i]=1) or skipped (x[i]=0). You cannot break a laptop or phone in half.
+
+**Fractional knapsack:** you can select any fraction 0<=x[i]<=1. Think of divisible grain or bulk material with value proportional to amount.
+
+Mathematically both maximize **sum(v[i]×x[i])**, subject to **sum(w[i]×x[i])<=W**, but their allowed choices differ. That difference changes which algorithm is optimal.
+
+### Three local selection rules [LECTURE]
+
+1. **Highest absolute value first:** sort items descending by v.
+2. **Highest value-to-weight ratio first:** sort descending by v/w (value per kg).
+3. **Lowest weight first:** sort ascending by w.
+
+Once a rule is chosen, apply it consistently to the remaining candidates; don't combine outcomes from three different rules and pretend that was one greedy algorithm.
+
+### Question 3 — Compare the three rules for 0/1 knapsack
+
+**Given [ADDITIONAL EXPLANATION, independent complete dataset]:**
+
+| Item | Weight | Value | Value / weight |
+|---|---:|---:|---:|
+| A | 10 | 60 | 6 |
+| B | 20 | 100 | 5 |
+| C | 30 | 120 | 4 |
+
+Capacity **W=50**. In **0/1** mode each item is whole or skipped.
+
+**What to find:** For each rule, in that rule's sorted order, pick each whole item only if it fits. Compare resulting value with the true optimum.
+
+| Rule | Order | Feasible chosen set | Weight | Value |
+|---|---|---|---:|---:|
+| Highest value | C (120), B (100), A (60) | C + B | 30+20=50 | **220** |
+| Highest ratio | A (6), B (5), C (4) | A + B; C doesn't fit | 10+20=30 | **160** |
+| Lowest weight | A (10), B (20), C (30) | A + B; C doesn't fit | 30 | **160** |
+
+**Verify true 0/1 optimum:** The possible combinations are:
+- Empty 0; A=60; B=100; C=120;
+- A+B has weight 30, value 160;
+- A+C has weight 40, value 180;
+- B+C has weight 50, value **220**;
+- A+B+C has weight 60, **infeasible**.
+
+Thus **optimal value =220** using B+C. Here, highest-value-first happens to reach it, **but that doesn't prove it is always optimal**. The ratio and lowest-weight rules both fail on this dataset.
+
+**Another counterexample [ADDITIONAL EXPLANATION]:** W=10; items X(weight 9,value 90), Y(weight 5,value 60), Z(weight 5,value 60). Highest-value-first takes X for 90, but Y+Z fits and gives **120**. Hence **highest absolute value** is not a generally correct 0/1 algorithm.
+
+~~~text
+GREEDY_01_KNAPSACK(items,W,criterion):
+    sort items by criterion
+    totalValue = 0; remaining = W; chosen = []
+    for item in items:
+        if item.weight <= remaining:
+            chosen.append(item)
+            remaining -= item.weight
+            totalValue += item.value
+    return chosen,totalValue
+~~~
+
+This runs in **O(n log n)** for comparison sorting plus O(n) selection. It gives a *feasible greedy candidate*, **not a guaranteed optimal solution** for general 0/1 knapsack. A dynamic-programming optimum is a later, distinct topic; don't label that DP algorithm as taught in this lecture.
+
+### Question 4 — Fractional knapsack with exactly the same data
+
+**Given:** Same A(10,60), B(20,100), C(30,120), capacity W=50, but **fractions are allowed**.
+
+**Ask:** Which greedy rule is provably optimal, and how many units of each item should be taken?
+
+**Optimal rule: highest value/weight ratio first.**
+
+1. Choose A completely: weight 10, value 60; remaining capacity 40.
+2. Choose B completely: additional weight 20, value 100; remaining capacity 20.
+3. C weighs 30, so take **20/30 = 2/3** of C. Value contribution = 120×(2/3)=**80**.
+4. Total weight=10+20+20=**50**; total value=60+100+80=**240**.
+
+**Answer:** **A 100%, B 100%, C 66⅔%**, value **240**.
+
+**Why this rule is optimal [ADDITIONAL EXPLANATION — exchange argument]:** If a fractional solution gives positive weight to a lower-ratio item while leaving some higher-ratio item unselected, move a small amount of weight from the lower-ratio item to the higher-ratio item. Total weight stays the same and value increases (or stays equal on a tie). Repeating this yields an optimal solution ordered by descending ratio.
+
+~~~text
+FRACTIONAL_KNAPSACK(items,W):
+    sort items by (value/weight) descending
+    remaining = W; value = 0; fractions = {}
+    for item in items:
+        if remaining == 0: break
+        takeWeight = min(item.weight,remaining)
+        fraction = takeWeight / item.weight
+        fractions[item] = fraction
+        value += fraction * item.value
+        remaining -= takeWeight
+    return fractions,value
+~~~
+
+**Assumptions:** Positive weights; values proportional to fractions; no fixed setup costs or minimum indivisible unit. Sorting is O(n log n), selection O(n). Greedy by largest *absolute* value or smallest *weight* need not yield optimum, even when fractions are allowed.
+
+**Professor's source example:** He demonstrates three rules for both 0/1 and fractional knapsack, including item fractions such as **5/6** and ratios. However, the complete Chapter 5 item table is not available in the transcript, so we **do not present his final values as a verified replay**; the full example above is independent and reproducible.
+
+---
+
+## 5.4 Minimum Spanning Tree (MST): connect everything cheaply
+
+### Prerequisite: what is a tree in graph theory?
+
+An **undirected graph** has vertices and edges; edges may have weights (costs, lengths). A **tree** is a **connected, acyclic** undirected graph. “Acyclic” means it contains **no cycle**. An undirected tree with V vertices always has exactly **V−1 edges**.
+
+**[Source correction]** The auto-transcript briefly renders the definition as “cyclic connected graph,” but the professor *explicitly corrects himself* and repeatedly explains there must be **no cycles**. We use the mathematically correct **connected, acyclic** definition.
+
+### Exact MST question
+
+**Given:** A connected, undirected, weighted graph G=(V,E).
+
+**Find:** A subset of **V−1** edges that connects **all vertices**, contains **no cycle**, and has the **smallest possible sum of edge weights**.
+
+Real applications from lecture: connecting buildings with cable, road segments, water pipelines or electrical infrastructure. **Caution:** Real networks impose engineering constraints not captured by a simple MST, so these are mathematical cost-model analogies.
+
+**Why isn't MST a shortest path?** MST minimizes the **total cost of the tree** that spans all vertices, not the distance between a particular A and D. Dijkstra (next lecture) addresses a different shortest-path objective.
+
+---
+
+## 5.5 Kruskal's algorithm — choose globally cheapest safe edges
+
+### Algorithm in plain language
+
+1. Begin with **every vertex in its own component**; no selected edges.
+2. Sort all edges **in increasing weight order**.
+3. Take next cheapest edge (u,v).
+4. If u and v lie in **different components**, add the edge and merge the components; this cannot create a cycle.
+5. If already in the same component, skip the edge because adding it would create a cycle.
+6. Stop after selecting **V−1 edges**.
+
+~~~text
+KRUSKAL(vertices,weightedEdges):
+    mst = []; total = 0
+    for vertex in vertices: MAKE_SET(vertex)
+    sort weightedEdges by nondecreasing weight
+    for (u,v,w) in weightedEdges:
+        if FIND(u) != FIND(v):
+            mst.append((u,v,w))
+            total += w
+            UNION(u,v)
+            if len(mst) == len(vertices)-1: break
+    return mst,total
+~~~
+
+**Union–Find / disjoint-set operations [ADDITIONAL EXPLANATION]:**
+- MAKE_SET(x): starts a component containing only x.
+- FIND(x): returns its component representative.
+- UNION(x,y): merges two distinct components.
+
+Using path compression and union-by-rank/size makes these checks very efficient (amortized nearly constant per operation). Sorting normally dominates: **O(E log E)** time, plus union–find overhead.
+
+### Question 5 — Full Kruskal dry run
+
+**Important provenance:** The transcript names a professor's six-vertex graph with edges BE, BC, AD, EF, AB, CF, BF, AE, DE and reports **total MST weight 13**, but the complete edge-weight table is in **missing Chapter 5 slide 29**, so we **cannot safely claim all weights below are the professor's exact graph**.
+
+**Given [ADDITIONAL EXPLANATION: independently completed graph consistent with his edge names and MST total]:**
+
+Vertices = **{A,B,C,D,E,F}**.
+
+| Edge | Weight |
+|---|---:|
+| BE | 1 |
+| BC | 2 |
+| AD | 3 |
+| EF | 3 |
+| AB | 4 |
+| CF | 4 |
+| BF | 5 |
+| AE | 7 |
+| DE | 8 |
+
+**Ask:** Run Kruskal's algorithm, list all accepted and rejected edges in order, show the final MST and weight. Ties of weight 3 and 4 can be broken in the displayed order.
+
+| Step | Edge | Decision and reason | Selected edges | Components after step |
+|---|---|---|---|---|
+| 1 | BE=1 | **Accept:** separate B,E | BE | {BE},{A},{C},{D},{F} |
+| 2 | BC=2 | **Accept:** C outside BE | BE,BC | {BCE},{A},{D},{F} |
+| 3 | AD=3 | **Accept:** A,D separate | BE,BC,AD | {BCE},{AD},{F} |
+| 4 | EF=3 | **Accept:** F outside BCE | BE,BC,AD,EF | {BCEF},{AD} |
+| 5 | AB=4 | **Accept:** joins AD and BCEF | BE,BC,AD,EF,AB | {ABCDEF} |
+
+**Stop:** 6 vertices require **5 edges**. Sum=1+2+3+3+4=**13**. Any remaining edge between vertices already connected by these five would create a cycle and is excluded.
+
+**Why this is a valid MST:** Each accepted edge was the cheapest remaining edge that linked different components; by the MST cut property, an appropriate cheapest crossing edge is safe (ties can yield different but equally optimal spanning trees). The result is connected, cycle-free, with five edges.
+
+**Lecture-specific boundary:** Professor states Kruskal's example totals **13**; the independent table above makes the question fully answerable without inventing numbers from an unseen slide.
+
+---
+
+## 5.6 Prim's algorithm — grow one tree from a starting vertex
+
+### Algorithm and distinction from Kruskal
+
+Prim begins with one visited vertex and grows **one connected tree**. Every next edge must connect **one visited vertex to one unvisited vertex**; choose the minimum-weight such *crossing edge*.
+
+~~~text
+PRIM(G,start):
+    visited = {start}
+    mst = []; total = 0
+    while len(visited) < numberOfVertices(G):
+        choose minimum-weight edge (u,v,w)
+            with u in visited and v not in visited
+        mst.append((u,v,w))
+        visited.add(v)
+        total += w
+    return mst,total
+~~~
+
+The pseudocode assumes a **connected, undirected, weighted graph** so a crossing edge always exists until all vertices are visited. With an adjacency list and priority queue, a common bound is **O(E log V)**, depending on the heap implementation.
+
+**Difference from Kruskal:**
+- Kruskal examines edges in global weight order and maintains **multiple merging components**.
+- Prim maintains **one growing visited component** and picks the cheapest edge crossing out of it.
+- Both optimize **total spanning-tree weight**, but tie choices may yield different valid minimum trees.
+
+### Question 6 — Prim on the same *fully declared* graph
+
+**Given:** Use the exact six-vertex graph in Question 5. Start at **A**. Find the MST using Prim.
+
+**Step-by-step trace:**
+
+| Step | Visited before selection | Crossing-edge candidates (weight) | Select | Visited after |
+|---|---|---|---|---|
+| Start | {A} | AB4, AD3, AE7 | **AD3** | {A,D} |
+| 2 | {A,D} | AB4, AE7, DE8 | **AB4** | {A,B,D} |
+| 3 | {A,B,D} | BE1, BC2, BF5, AE7, DE8 | **BE1** | {A,B,D,E} |
+| 4 | {A,B,D,E} | BC2, EF3, BF5 | **BC2** | {A,B,C,D,E} |
+| 5 | {A,B,C,D,E} | EF3, CF4, BF5 | **EF3** | {A,B,C,D,E,F} |
+
+**Final answer:** MST edges **{AD3, AB4, BE1, BC2, EF3}**, total **3+4+1+2+3=13**, all six vertices connected by five edges and no cycles.
+
+**Critical distinction:** At step 2, you don't choose BE1 yet even though it is cheaper, because neither B nor E is visited. The next edge must **cross the visited/unvisited boundary**. At step 3, BE1 becomes eligible because B has now been visited.
+
+**Source comparison:** This follows the professor's narrated Prim visit sequence A→D→B→E→C→F and his reported total 13, but the weights and complete edge set here are an **explicit independent reconstruction**, not a verified representation of unseen Chapter 5 slide 30.
+
+### Why Kruskal and Prim can yield different trees but the same optimum
+
+If several edges tie for minimum weight, different safe choices can produce different sets of edges. **The minimum total weight is the same** for a fixed input graph, because both are correct MST algorithms. In this independent dataset they select the **same five edges**, only in a different order.
+
+**What the professor leaves for later:** Dijkstra's shortest path is **not** Kruskal or Prim; it answers a different problem. This recording ends by explicitly deferring Dijkstra to the next lecture.
+
+---
+
+## 5.7 Fully solved practice — ask first, solve, check
+
+**Q1. What distinguishes a feasible solution from an optimal solution?**
+
+A feasible solution satisfies all constraints. An optimal solution is feasible **and** gives the best objective value among feasible alternatives. A greedy strategy may be feasible yet suboptimal.
+
+**Q2. Why can A→B (2) be a poor greedy road choice if A→C (4) is available?**
+
+Because the rest of the route matters. In §5.2, A→B→D costs **12** while A→C→D costs **5**. Picking a locally cheap edge isn't a proof that the full path will be shortest.
+
+**Q3. State one property needed to prove greedy optimality.**
+
+The **greedy-choice property**: there exists an optimal solution containing the greedy first choice. Exchange arguments often establish this. Optimal substructure must also be compatible with subsequent choices.
+
+**Q4. Are greedy, DP and divide-and-conquer the same algorithm?**
+
+No. Greedy commits to local choices, divide-and-conquer splits and combines independent subproblems, and DP reuses results of overlapping subproblems. The lecture introduces the last two only as paradigms.
+
+**Q5. What is the 0/1 knapsack optimum for A(10,60), B(20,100), C(30,120), W=50?**
+
+Choose **B+C**, weight **50**, value **220**. Ratio-greedy picks A+B for 160, so ratio greedy is not guaranteed optimal in general 0/1 knapsack.
+
+**Q6. What is fractional-knapsack optimum for the same inputs?**
+
+Take **all of A and B**, plus **2/3 of C**, giving value **60+100+80=240** at weight 50. Greedy by descending value/weight is optimal under linear divisible-value assumptions.
+
+**Q7. If capacity is 50 and an indivisible item weighs 30 but only capacity 20 remains, what can you do?**
+
+In **0/1**, skip that item. In **fractional**, take **20/30** of it and earn the proportional fraction of its value.
+
+**Q8. Why is “connected and cyclic” not the definition of a tree?**
+
+A tree is connected and **acyclic**. Cycles invalidate the tree property. A tree spanning V vertices has V−1 edges.
+
+**Q9. How does Kruskal reject an edge without tracing every path in the selected tree?**
+
+Use a **disjoint-set/union–find** data structure. If FIND(u)==FIND(v), the vertices are already connected; the edge would create a cycle, so skip it.
+
+**Q10. Why isn't the globally cheapest edge always eligible in Prim's next step?**
+
+Prim can choose only edges connecting the current **visited** tree to an **unvisited** vertex. At initial vertex A in the example, BE1 isn't eligible because B and E are both outside visited.
+
+**Q11. How many edges are needed in an MST on six vertices, and how much did our full worked graph cost?**
+
+Exactly **5** edges; weight **13** in the independent example.
+
+**Q12. Can different MST trees have different total optimal weights for the same graph?**
+
+No. They may contain different edge sets if ties allow multiple optimum trees, but all MSTs for a given weighted graph have the **same minimal total weight**.
+
+### What can you confidently say was actually taught?
+
+| Topic | October 31 transcript status | This guide |
+|---|---|---|
+| Greedy/local/global optimum, optimization | Explained in lecture | Full rationale + counterexample |
+| Divide & conquer / dynamic programming | Brief introduction only | Brief comparison only |
+| General greedy template | Explained from lecture | Runnable-style pseudocode |
+| 0/1 and fractional knapsack | Three strategies and examples discussed | Explicit, complete independent dataset + correctness distinctions |
+| MST definition | Explained and tested verbally | Complete graph/tree definitions |
+| Kruskal and Prim | Both demonstrated with temporarily shared slide graphs | Full independent six-vertex worked graph, consistent with narrated selection order/total |
+| Dijkstra | Explicitly deferred | **Not taught here; no module yet** |
+
+### Revision checklist before the next lecture
+
+- [ ] I can formulate a max/min optimization problem, objective and feasibility constraints.
+- [ ] I understand why a locally smallest choice may fail globally.
+- [ ] I can explain when a greedy strategy **is** provably optimal (not just “fast”).
+- [ ] I can compare the three item-selection rules and their failure in general 0/1 knapsack.
+- [ ] I can compute the fractional share and prorated value of the last item.
+- [ ] I know a tree is connected, **acyclic** and has V−1 edges.
+- [ ] I can build Kruskal's selected edges using sorting and Union–Find.
+- [ ] I can run Prim using the crossing-edge condition and a visited set.
+- [ ] I can explain why MST does **not** answer a shortest-path query.
+
+### Open source-verification work
+
+The separate **Chapter 5 PDF** is not available in the supplied attachments or located study files. Before marking the material as a faithful *slide-by-slide transcription*, obtain that PDF to reconcile:
+1. The professor's exact 0/1 and fractional knapsack **item tables**, three selection strategies and final values.
+2. Kruskal/Prim slide **29/30 graph edge weights**, the marked choices and any corrected graph.
+3. Any slide-specific question wording or extra homework omitted by the transcript.
+
+**Do not replace the complete independent examples above with guesses.** They are intentionally labeled and mathematically reproducible. For a new reader, every problem is fully specified, whether or not the original slide is available.
