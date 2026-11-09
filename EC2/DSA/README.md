@@ -1,27 +1,21 @@
 # DSA — EC2 Master Textbook
 
-## Read one file, in order
+**Read one canonical learning document per chapter.** Each includes beginner explanations, full questions, given data, algorithms, worked steps, answers, exam pitfalls and source boundaries.
 
-**[Chapter 4 — Complete Learning Guide](CHAPTER-04.md)**
+## Chapters
 
-This is the **single authoritative learning document** for the first three lecture sessions. It contains all of the explanations, implementation algorithms, numerically worked examples, solved homework, examination practice and answers, and source-quality warnings.
+1. **[Chapter 4 — Dictionaries, Hashing, Bloom Filters, BST, AVL, Rank/Range and k-d Trees](CHAPTER-04.md)** — Covers lecture recordings from **October 3, 10, 24 and the first portion of October 31, 2026**. Lecture 04 completes this chapter.
+2. **[Chapter 5 — Greedy Algorithms, Knapsack, Kruskal and Prim](CHAPTER-05.md)** — Begins in the **October 31, 2026** recording. New lecture material will extend the same file. Dijkstra is explicitly scheduled for a later lecture.
 
-**Chapter 4 learning sequence:**
+## How to study
 
-Dictionary basics → Hash Tables → Separate Chaining → Load Factor → Rehashing → Open Addressing (Linear, Quadratic, Double) → Universal Hashing → Bloom Filters → BST → AVL → Practice and Revision.
+Read the chapter **in order**. Before viewing a solution, attempt the *full question* with the provided starting data. Check all calculations and explanations against the complete worked answer. Use the revision checklist last.
 
-The Bloom section teaches how to choose **the number of hash functions**, first through a 10-bit toy example, then the trade-off between too few/too many hashes, an actual k-versus-error table, mathematical derivation, and sizing examples.
+## Source accuracy
 
-### Supplementary executable material
+- The original **Chapter 4 PDF (118 pages, generated October 23)** was supplied, and its relevant algorithm pages were checked.
+- The **Chapter 5 PDF was not supplied**. Chapter 5 preserves transcript-grounded topics and labels independently constructed problem datasets, especially knapsack and MST examples. Do not treat those as verbatim slide data.
+- Original university slide decks and recordings remain outside this private study repository.
+- **[Supplementary executable Python AVL/Bloom reference](reference_code.py)** is optional and not professor-authored.
 
-[Python reference algorithms](reference_code.py) — AVL insertion, deletion, rotations, invariant checks, and Bloom filter capacity calculations. This script is optional; it is **not** needed to read the teaching chapter.
-
-### Source status
-
-- **Session 01 recording label:** October 3, 2026 — dictionaries, hashing and universal hashing.
-- **Session 02 recording label:** October 10, 2026 (initially described as October 9) — Bloom filters, BST and introductory AVL.
-- **Session 03 recording label:** October 24, 2026 — AVL rotation mechanisms, 10 left/right rotation exercises, recursive insert, traced inserts 28/27/26, and a deletion recap. Integrated into sections 4.6.9–4.6.18 of the same guide.
-- The same 118-page provisional Chapter 4 slide deck is used across sessions. **Rank/range and k-d trees** are not yet established as taught in the supplied sessions. AVL was revisited in Session 03; the instructor closed that recording with a deletion overview rather than a complete new deletion example.
-- All open questions, provisional slide issues and supplementary derivations are described **in the Chapter 4 guide itself**, not scattered across additional Markdown files.
-
-We will append later sessions to this same chapter while preserving Git history. [Back to study hub](../../README.md).
+[Back to study hub](../../README.md).
