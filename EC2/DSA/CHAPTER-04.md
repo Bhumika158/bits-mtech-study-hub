@@ -1306,109 +1306,147 @@ AVL_INSERT(node,key,value):
 
 **Only insertion-path ancestors can be affected.** Inserting in the left subtree of root 50 does not change heights in an unrelated right subtree. For insertion into a previously valid AVL, a repair at the *lowest unbalanced ancestor* suffices; an LR/RL repair can nonetheless involve **two individual rotations** at that one rebalancing site.
 
-### 4.6.14 Professor's example A: inserting 28 into an existing tree
+### 4.6.14 Complete problem A — Insert 28 into an existing AVL tree
 
-**[Lecture: PDF pp. 89–92; transcript pp. 21–23.]** Relevant initial links are 50.left=30, 30.left=20, 20.right=25, 25.right=27. Other branches are present but untouched.
+**Source:** Chapter 4 PDF pp. 90–92 and the October 24 lecture transcript. Here is the **entire starting tree**, not a reference to an unseen slide.
 
-**Downward recursive path:**
+**Question:** The valid AVL tree shown below already contains the keys 10, 20, 25, 27, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85. **Insert key 28** using AVL_INSERT. Show (a) the comparison path; (b) the first unbalanced node and its balance factor; (c) rotation(s); (d) the final tree and whether the overall root changes.
 
-| Call | Action |
-|---|---|
-| INSERT(50,28) | 28<50 → go left |
-| INSERT(30,28) | 28<30 → go left |
-| INSERT(20,28) | 28>20 → go right |
-| INSERT(25,28) | 28>25 → go right |
-| INSERT(27,28) | 28>27 → go right |
-| INSERT(NULL,28) | Create node 28 with height 1 |
-
-**On the return journey:**
-
-1. Node 27: left height 0, right height 1; **BF(27)=−1**. Valid; return 27.
-2. Node 25: left height 0, right height 2; **BF(25)=−2**. Right child 27 has BF=−1; **RR** case.
-3. **LEFT_ROTATE(25)** changes local subtree from a right chain 25→27→28 into root **27**, with left child **25** and right child **28**.
-4. The recursive call returns **27** to node 20. Node 20 assigns 20.right=27; next returns through 30 and 50. No more rotations are needed.
-5. The **overall root remains 50**: only a local subtree root changed.
-
-**Exam explanation:** Show the comparisons on the way down, then show the changed return value and parent-child link on the way up. Merely drawing the final three-node rotation misses the main point of this lecture.
-
-### 4.6.15 Professor's example B: build the tree and insert 27, then 26
-
-**[Lecture: transcript pp. 24–28.]** The exact narrated insertion order is:
-
-**40, 20, 60, 10, 30, 50, 70, 25, 35, 27, 26**.
-
-**The following tree calculations were independently checked against BST and AVL invariants.**
-
-**After the first nine keys, through 35:** No rotation needed.
+**Given — starting AVL tree (before inserting 28):**
 
 ~~~text
-                 40
-               /    \
-             20      60
-            /  \    /  \
-          10   30  50  70
-              /  \
-             25  35
+50
+├── L: 30
+│   ├── L: 20
+│   │   ├── L: 10
+│   │   └── R: 25
+│   │       └── R: 27
+│   └── R: 40
+│       ├── L: 35
+│       └── R: 45
+└── R: 70
+    ├── L: 60
+    │   ├── L: 55
+    │   └── R: 65
+    └── R: 80
+        ├── L: 75
+        └── R: 85
 ~~~
 
-Check BF: node 30 has BF=0; node 20 has BF=−1; node 60 BF=0; root 40 BF=+1. All valid.
+**What must be found:** The correct location for new key 28 **and** a fully valid AVL after rebalancing. Use height(NULL)=0, height(leaf)=1 and BF=left height−right height.
 
-**Now insert 27:**
+**Step 1 — descend as in a BST:** At 50, 28<50, so go left to 30; at 30, 28<30, so go left to 20; at 20, 28>20, so go right to 25; at 25, 28>25, so go right to 27; at 27, 28>27, so attach 28 as its right child. The visited path is **50 → 30 → 20 → 25 → 27 → NULL**.
 
-- Descend 40→20→30→25→right NULL and create 27.
-- On return, BF(25)=−1, BF(30)=+1; **BF(20)=−2**.
-- Node 20 is **right-heavy**, but its right child 30 is **left-heavy** → **RL**.
-- **RIGHT_ROTATE(30)** makes 25 parent of 30, with 27 becoming 30.left.
-- **LEFT_ROTATE(20)** then makes 25 the new local subtree root.
+**Step 2 — return from recursion and recompute:** Node 28 is a leaf of height 1. Node 27 has left height 0 and right height 1, so BF(27)=−1, which is valid. Next, at node 25, left height 0 and right height 2, so **BF(25)=−2**, invalid.
+
+**Step 3 — identify the required repair:** Node 25 is right-heavy, and its right child 27 has BF(27)=−1, also right-heavy. This is an **RR** imbalance. Perform **LEFT_ROTATE(25)**. That makes 27 the new root of this *local subtree*; 25 is its left child and 28 its right child.
+
+**Step 4 — reconnect the new subtree root:** The recursive call from node 20 originally targeted its right child 25. After the rotation it returns **27**, so set 20.right=27. Update height/BF on the return path 20→30→50. The other branches were never traversed or changed.
+
+**Final answer — AVL tree after insertion and rotation:**
 
 ~~~text
-                 40
-               /    \
-             25      60
-            /  \    /  \
-          20    30  50  70
-         /     /  \
-        10    27  35
+50
+├── L: 30
+│   ├── L: 20
+│   │   ├── L: 10
+│   │   └── R: 27
+│   │       ├── L: 25
+│   │       └── R: 28
+│   └── R: 40
+│       ├── L: 35
+│       └── R: 45
+└── R: 70
+    ├── L: 60
+    │   ├── L: 55
+    │   └── R: 65
+    └── R: 80
+        ├── L: 75
+        └── R: 85
 ~~~
 
-Root 40 has not changed. The first rotation occurred at 30, second at 20; node 25 replaced 20 as the root of its local subtree.
+**Verification:** The exact same existing keys are preserved, key 28 is inserted once, every left subtree key is smaller than its parent, and all node balance factors are in {−1,0,+1}. **Final overall root = 50; new local subtree root = 27; rotation = LEFT at 25.** The full initial and final trees were checked by an AVL invariant validation, not merely inferred from the slide narration.
 
-**Now insert 26:**
+### 4.6.15 Complete problem B — Build an AVL, then insert 27 and 26
 
-- Descend 40→25→30→27→left NULL, creating node **26** under 27.
-- On return BF(27)=+1, BF(30)=+1, BF(25)=−1.
-- At the overall root **40**, the left subtree is height 4 and right subtree height 2: **BF(40)=+2**. Its left child 25 has BF=−1 → **LR**.
-- **LEFT_ROTATE(25)** moves node 30 up, with middle subtree 27 (including 26) reconnected as 25.right.
-- **RIGHT_ROTATE(40)** makes **30 the overall root**.
+**Source:** October 24 lecture transcript pp. 24–28. This is the professor's narrated scratch-built example; the final trees below are **independently validated reconstructions** because the transcript does not reproduce the full final diagram in text.
+
+**Question:** Start with an **empty AVL tree** and insert these keys **in the given order**:
+
+**40, 20, 60, 10, 30, 50, 70, 25, 35, 27, 26.**
+
+After each insertion, apply AVL rebalancing. Specifically show: (1) the tree after the **first nine keys**, (2) the imbalance and rotations when **27** is inserted, (3) the imbalance and rotations when **26** is inserted, and (4) the final root, inorder traversal and BF checks.
+
+**Given:** Empty AVL tree; unique integer keys; height(NULL)=0, height(leaf)=1, BF=height(left)−height(right).
+
+**Stage 1 — Insert the first nine keys through 35.** Each new key follows BST left/right comparisons. No rotations are required yet.
 
 ~~~text
-                    30
-                  /    \
-                25      40
-               /  \    /  \
-             20   27  35   60
-            /     /       /  \
-           10    26      50  70
+40
+├── L: 20
+│   ├── L: 10
+│   └── R: 30
+│       ├── L: 25
+│       └── R: 35
+└── R: 60
+    ├── L: 50
+    └── R: 70
 ~~~
 
-**Verify the result:**
+**Check before proceeding:** BF(30)=0, BF(20)=−1, BF(60)=0, BF(40)=+1. This tree is a valid AVL.
 
-| Node | Left child | Right child | BF |
-|---|---|---|---:|
-| 30 (root) | 25 | 40 | 0 |
-| 25 | 20 | 27 | 0 |
-| 20 | 10 | NULL | +1 |
-| 27 | 26 | NULL | +1 |
-| 40 | 35 | 60 | −1 |
-| 60 | 50 | 70 | 0 |
-| 10,26,35,50,70 | NULL | NULL | 0 |
+**Stage 2 — The next key is 27. What is the ask?** Insert 27 into the Stage 1 tree, then repair the *first* imbalanced ancestor.
 
-Inorder keys: **10,20,25,26,27,30,35,40,50,60,70**, in increasing order. Every node has BF ∈ {−1,0,+1}. An independent AVL implementation confirmed these rotation sequences:
+1. Insertion path: **40 → 20 → 30 → 25 → NULL** (25.right is empty), so insert 27 there.
+2. Returning upward: BF(25)=−1, BF(30)=+1, **BF(20)=−2**.
+3. Node 20 is right-heavy; its right child 30 is left-heavy, so this is **RL**.
+4. Do **RIGHT_ROTATE(30)** followed by **LEFT_ROTATE(20)**; subtree root changes from 20 to **25**.
+5. Parent 40 reconnects its left link to node 25. Overall root remains **40**.
 
-- **Insert 27:** RIGHT(30), LEFT(20) = RL.
-- **Insert 26:** LEFT(25), RIGHT(40) = LR.
+**Answer after inserting 27:**
 
-**Most important insight:** Inserting 27 changes a **local subtree root** but keeps root 40. Inserting 26 changes the **entire tree root** from 40 to 30.
+~~~text
+40
+├── L: 25
+│   ├── L: 20
+│   │   └── L: 10
+│   └── R: 30
+│       ├── L: 27
+│       └── R: 35
+└── R: 60
+    ├── L: 50
+    └── R: 70
+~~~
+
+**Stage 3 — The final key is 26. What is the ask?** Insert 26 into the Stage 2 tree and rebalance without losing any earlier key.
+
+1. Insertion path: **40 → 25 → 30 → 27 → NULL** (27.left is empty), so insert 26 there.
+2. Returning upward: BF(27)=+1, BF(30)=+1, BF(25)=−1, **BF(40)=+2**.
+3. Node 40 is left-heavy; its left child 25 is right-heavy, so this is **LR**.
+4. Do **LEFT_ROTATE(25)** and then **RIGHT_ROTATE(40)**. The new local root **30** becomes the new root of the *whole tree*.
+
+**Final answer after inserting 26:**
+
+~~~text
+30
+├── L: 25
+│   ├── L: 20
+│   │   └── L: 10
+│   └── R: 27
+│       └── L: 26
+└── R: 40
+    ├── L: 35
+    └── R: 60
+        ├── L: 50
+        └── R: 70
+~~~
+
+**Verification:** Sorted inorder keys = **10,20,25,26,27,30,35,40,50,60,70**. The final root is **30**. Each node's BF is −1, 0, or +1. The independent rotation log confirms:
+
+- Insert 27 → **RIGHT(30), LEFT(20)**.
+- Insert 26 → **LEFT(25), RIGHT(40)**.
+
+**What this exercise teaches:** Two rotations at one rebalancing site may be needed. After inserting 27 only the local subtree root changes (20→25); after inserting 26 the overall root changes (40→30). Always reconnect the subtree root returned by recursive insertion.
 
 ### 4.6.16 What this lecture says about deletion
 
