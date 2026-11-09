@@ -1308,9 +1308,9 @@ AVL_INSERT(node,key,value):
 
 ### 4.6.14 Complete problem A — Insert 28 into an existing AVL tree
 
-**Source:** Chapter 4 PDF pp. 90–92 and the October 24 lecture transcript. Here is the **entire starting tree**, not a reference to an unseen slide.
+**Source:** Chapter 4 PDF pp. 90–92 and the October 24 lecture transcript. The slide establishes the relevant insertion path 50→30→20→25→27. **The complete displayed tree below is an independently constructed, AVL-valid completion of those source-supported links**, not a claimed verbatim transcription of every peripheral branch in the slide. Those additional branches let a reader solve and verify a complete standalone tree without the video.
 
-**Question:** The valid AVL tree shown below already contains the keys 10, 20, 25, 27, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85. **Insert key 28** using AVL_INSERT. Show (a) the comparison path; (b) the first unbalanced node and its balance factor; (c) rotation(s); (d) the final tree and whether the overall root changes.
+**Question (self-contained adaptation of the lecturer's example):** The valid AVL tree shown below already contains the keys 10, 20, 25, 27, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85. **Insert key 28** using AVL_INSERT. Show (a) the comparison path; (b) the first unbalanced node and its balance factor; (c) rotation(s); (d) the final tree and whether the overall root changes.
 
 **Given — starting AVL tree (before inserting 28):**
 
@@ -1365,7 +1365,7 @@ AVL_INSERT(node,key,value):
         └── R: 85
 ~~~
 
-**Verification:** The exact same existing keys are preserved, key 28 is inserted once, every left subtree key is smaller than its parent, and all node balance factors are in {−1,0,+1}. **Final overall root = 50; new local subtree root = 27; rotation = LEFT at 25.** The full initial and final trees were checked by an AVL invariant validation, not merely inferred from the slide narration.
+**Verification:** The exact same existing keys are preserved, key 28 is inserted once, every left subtree key is smaller than its parent, and all node balance factors are in {−1,0,+1}. **Final overall root = 50; new local subtree root = 27; rotation = LEFT at 25.** The **self-contained reconstructed** initial and final trees were checked by an AVL invariant validation. Only the relevant insert path and rotation are attributed to the lecture.
 
 ### 4.6.15 Complete problem B — Build an AVL, then insert 27 and 26
 
