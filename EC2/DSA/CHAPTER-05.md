@@ -355,9 +355,9 @@ Using path compression and union-by-rank/size makes these checks very efficient 
 
 ### Question 5 — Full Kruskal dry run
 
-**Important provenance:** The transcript names a professor's six-vertex graph with edges BE, BC, AD, EF, AB, CF, BF, AE, DE and reports **total MST weight 13**, but the complete edge-weight table is in **missing Chapter 5 slide 29**, so we **cannot safely claim all weights below are the professor's exact graph**.
+**[SOURCE: PDF page 31, Graph 1; Lecture 04]** The uploaded slide verifies all NINE edges and weights below, and the professor's total MST weight 13. **Slide typo:** its label says '8 edges', but the diagram and table contain **9**.
 
-**Given [ADDITIONAL EXPLANATION: independently completed graph consistent with his edge names and MST total]:**
+**Given — original Graph 1, verified against slide 31:**
 
 Vertices = **{A,B,C,D,E,F}**.
 
@@ -387,7 +387,7 @@ Vertices = **{A,B,C,D,E,F}**.
 
 **Why this is a valid MST:** Each accepted edge was the cheapest remaining edge that linked different components; by the MST cut property, an appropriate cheapest crossing edge is safe (ties can yield different but equally optimal spanning trees). The result is connected, cycle-free, with five edges.
 
-**Lecture-specific boundary:** Professor states Kruskal's example totals **13**; the independent table above makes the question fully answerable without inventing numbers from an unseen slide.
+**Verified slide alignment:** These are the actual nine edges of Graph 1 on PDF page 31. The MST weight 13 matches the October 31 recording.
 
 ---
 
@@ -435,13 +435,148 @@ The pseudocode assumes a **connected, undirected, weighted graph** so a crossing
 
 **Critical distinction:** At step 2, you don't choose BE1 yet even though it is cheaper, because neither B nor E is visited. The next edge must **cross the visited/unvisited boundary**. At step 3, BE1 becomes eligible because B has now been visited.
 
-**Source comparison:** This follows the professor's narrated Prim visit sequence A→D→B→E→C→F and his reported total 13, but the weights and complete edge set here are an **explicit independent reconstruction**, not a verified representation of unseen Chapter 5 slide 30.
+**Verified slide alignment:** This is the professor's original Graph 1 from PDF page 31; the algorithm is on PDF page 30. It matches the narrated visit sequence and reported total of 13.
 
 ### Why Kruskal and Prim can yield different trees but the same optimum
 
 If several edges tie for minimum weight, different safe choices can produce different sets of edges. **The minimum total weight is the same** for a fixed input graph, because both are correct MST algorithms. In this independent dataset they select the **same five edges**, only in a different order.
 
 **What the professor leaves for later:** Dijkstra's shortest path is **not** Kruskal or Prim; it answers a different problem. This recording ends by explicitly deferring Dijkstra to the next lecture.
+
+---
+
+## 5.8 Dijkstra's algorithm — single-source shortest paths (November 14)
+
+### What is the question?
+
+**[LECTURE 05; PDF pages 32–35]** Given a weighted graph and a source S, find both the minimum total path weight from S to *every reachable vertex* and the full path taken. **Unlike MST**, this minimizes distances *from S*, not the sum of edges connecting all vertices.
+
+**Important prerequisite [additional mathematical clarification]:** Standard Dijkstra requires **nonnegative edge weights**. Do not apply it to negative-weight examples without a separate correctness check. Unreachable destinations remain at infinity.
+
+### Algorithm and why the arrays exist
+
+- **distance[v]**: best *total source-to-v* cost known so far, initially infinity except source=0. It is **not** the direct edge weight.
+- **parent[v]**: predecessor on the currently best path, initially NULL.
+- **visited[v]**: whether this vertex's shortest distance has been finalized.
+
+At each iteration select the unvisited vertex U with smallest finite distance. For each unvisited neighbor V with edge weight W, calculate **candidate = distance[U]+W**. If candidate is strictly less than distance[V], replace distance[V] and set parent[V]=U. This step is **edge relaxation**.
+
+~~~text
+DIJKSTRA(G, source):
+    for v in V:
+        distance[v] = INFINITY
+        parent[v] = NULL
+        visited[v] = FALSE
+    distance[source] = 0
+    while any unvisited vertex has a finite distance:
+        u = unvisited vertex with smallest distance[u]
+        visited[u] = TRUE
+        for each unvisited neighbor v of u:
+            candidate = distance[u] + weight(u,v)
+            if candidate < distance[v]:
+                distance[v] = candidate
+                parent[v] = u
+    return distance,parent
+~~~
+
+**Time:** scanning for minimum costs O(V²+E); with a binary heap and adjacency lists, O((V+E)log V), additional analysis beyond the slide algorithm.
+
+### Complete slide exercise — Graph 1, source A (PDF page 35)
+
+**GIVEN:** Six vertices **A,B,C,D,E,F** and the following exact **UNDIRECTED** weighted edges verified from slide 35:
+
+| Edge | Weight | Edge | Weight | Edge | Weight |
+|---|---:|---|---:|---|---:|
+| A–B | 4 | A–D | 2 | A–E | 5 |
+| B–C | 1 | B–E | 8 | B–F | 7 |
+| C–F | 2 | D–E | 3 | E–F | 6 |
+
+**ASK:** Find distance and parent arrays and shortest paths from A to all vertices. The slide heading calls this “8 edges” although the graph/table list **9**; use the actual nine.
+
+**TRACE:** Start distances [A,B,C,D,E,F]=[0,∞,∞,∞,∞,∞].
+
+| Step | Finalize | Relaxation/update | Distances [A,B,C,D,E,F] |
+|---|---|---|---|
+| 1 | A (0) | B=4 via A, D=2 via A, E=5 via A | [0,4,∞,2,5,∞] |
+| 2 | D (2) | E candidate 2+3=5, equal to 5: no update | [0,4,∞,2,5,∞] |
+| 3 | B (4) | C=4+1=5; F=4+7=11; E candidate 12 worse | [0,4,5,2,5,11] |
+| 4 | C (5) | Improve F from 11 to 5+2=7 | [0,4,5,2,5,7] |
+| 5 | E (5) | F candidate 5+6=11, worse | [0,4,5,2,5,7] |
+| 6 | F (7) | Finished | [0,4,5,2,5,7] |
+
+**Tie:** C and E both have 5 at one stage; choosing E before C is equally valid. Strict less-than relaxation preserves the earlier parent when a candidate ties.
+
+| Target | Shortest distance | Parent | One shortest path |
+|---|---:|---|---|
+| A | 0 | NULL | A |
+| B | 4 | A | A→B |
+| C | 5 | B | A→B→C |
+| D | 2 | A | A→D |
+| E | 5 | A | A→E (also A→D→E has cost 5) |
+| F | **7** | C | **A→B→C→F** |
+
+**Verification:** 4+1+2=7 for F; D=2 by direct edge; E=5 either direct or via D. No selected parent sequence creates a cycle.
+
+### Separate classroom example — reconstructed only from November 14 narration
+
+The professor uses a **different** graph with A–B=4, A–C=2, A–D=5, C–B=1, C–D=2, C–E=4, C–F=6, B–E=3, D–F=5, E–F=2. These ten edges are sufficient to reproduce his updates; other illustrated links cannot be established exhaustively from transcript text.
+
+| Finalized vertex | Distances [A,B,C,D,E,F] after relaxations |
+|---|---|
+| A | [0,4,2,5,∞,∞] |
+| C | [0,3,2,4,6,8] |
+| B | [0,3,2,4,6,8] |
+| D | [0,3,2,4,6,8] |
+| E | [0,3,2,4,6,8] |
+| F | [0,3,2,4,6,8] |
+
+**Final answer for this classroom example:** A0, B3 via C, C2 via A, D4 via C, E6 via C, F8 via C. **Do not mix it with the slide-35 graph.** In particular, B is updated from 4 to **distance[C] 2 + weight(C,B) 1 = 3**.
+
+### Slide correction — claimed shortest path on page 32
+
+PDF page 32 highlights path A→C→D→F with cost **2+8+6=16** as shortest, although it also lists **A→D→E→F** with cost **5+2+3=10**. Under those displayed values, **10 is less than 16**, so the highlighted claim is inconsistent. The guide flags this rather than reproducing the claim uncritically.
+
+---
+
+## 5.9 Task scheduling — deadlines and profits (November 14)
+
+**[LECTURE 05 pp.13–19; slides PDF p.36 contains references, not the classroom task table.]**
+
+**QUESTION:** There are unit-duration tasks with deadlines and profits. Only one task fits in each unit time slot; complete selected tasks **no later than** their deadlines and maximize total profit. A task may be completed *earlier than its deadline*.
+
+**Greedy rule:** Sort by **descending profit**; for each task choose the **latest empty slot at or before its deadline**. This keeps earlier slots free for tasks with tighter deadlines. This is provably optimal under the standard unit-duration, independent-profit, common-release-time model.
+
+~~~text
+SCHEDULE(tasks):
+    order tasks by decreasing profit
+    D = max deadline
+    slots[1..D] = EMPTY
+    total = 0
+    for task in sorted tasks:
+        for j from min(D,task.deadline) down to 1:
+            if slots[j] is EMPTY:
+                slots[j] = task
+                total += task.profit
+                break
+    return slots,total
+~~~
+
+**Full lecture-trace question:** The professor states descending-profit task order **T1,T3,T4,T2,T5**, maximum deadline **3**, T1=(deadline 2, profit 100), T3=(deadline 2, profit 27), T4 and T2 both have deadline 1, and T5=(deadline 3, profit 15). **T4/T2 exact profits are not available in the transcript**; don't invent them.
+
+| Iteration | Task | Try slots (latest first) | Decision | Schedule [1,2,3] | Profit |
+|---|---|---|---|---|---:|
+| Start | — | — | Empty | [—,—,—] | 0 |
+| 1 | T1 | 2 | Accept at 2 | [—,T1,—] | 100 |
+| 2 | T3 | 2 occupied, **1 free** | Accept at 1 | [T3,T1,—] | 127 |
+| 3 | T4 | 1 occupied | Reject | [T3,T1,—] | 127 |
+| 4 | T2 | 1 occupied | Reject | [T3,T1,—] | 127 |
+| 5 | T5 | 3 free | Accept at 3 | **[T3,T1,T5]** | **142** |
+
+**Final answer:** slots **1:T3, 2:T1, 3:T5**; profit **27+100+15=142**. This is explicitly confirmed in the recording.
+
+**Important conceptual question:** Why can T3 go into slot 1 if its deadline is 2? A deadline is a *latest finishing time*, not a mandatory start slot. This is exactly the confusion the professor addresses.
+
+**Cost:** Sorting O(n log n), simple backward slot search O(nD), auxiliary O(D), where D is maximum deadline. The transcript provides the algorithmic rule; complexity analysis here is supplementary.
 
 ---
 
