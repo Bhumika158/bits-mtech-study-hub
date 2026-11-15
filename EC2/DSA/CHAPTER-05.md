@@ -1,24 +1,27 @@
-# Chapter 5 — Algorithm Design Paradigms: Greedy Methods (Lecture 04)
+# Chapter 5 — Algorithm Design Techniques: Greedy and Divide & Conquer
 
-> **Single self-contained teaching guide for material reached in the October 31, 2026 lecture.** Start here even without the recording. Each worked question includes the **full givens**, exact task, selection rule, step-by-step reasoning, final answer and verification. Source labels distinguish the professor's explanation from extra teaching material.
+> **Single self-contained teaching guide for material reached in October 31 and November 14, 2026 lectures.** Start here even without the recording. Each worked question includes the **full givens**, exact task, selection rule, step-by-step reasoning, final answer and verification. Source labels distinguish the professor's explanation from extra teaching material.
 
-## Sources and boundaries
+## Sources and boundaries — read before the examples
 
-- **[LECTURE]** Transcript titled Data Structures and Algorithms Design, recorded **October 31, 2026**, **1h 55m 32s**. The professor finishes Chapter 4 (rank/range, k-d trees) and begins Chapter 5.
-- **[NOT PROVIDED]** The separate Chapter 5 slide deck. The professor temporarily shared the slides during class, refers to **slide 29/30** for minimum-spanning-tree graphs, and says the full deck will be shared later. We do **not** claim to have checked any Chapter 5 slide table, graph, diagram or pseudocode against that missing source.
-- **[LECTURE] Topics actually discussed:** greedy versus divide-and-conquer and dynamic programming (introductory comparison); optimization/local/global optimum; general greedy pattern; 0/1 and fractional knapsack with three selection strategies; minimum spanning tree; Kruskal and Prim and one verbal graph walkthrough.
-- **[DEFERRED]** Dijkstra's algorithm was explicitly left to the **next lecture**. Divide-and-conquer/dynamic programming were introduced briefly, **not taught as full algorithm modules**. Do not infer exam coverage from an unavailable syllabus.
-- **[ADDITIONAL EXPLANATION]** Definitions, proofs, runnable pseudocode and *complete independent examples* below are added for new readers. In particular, the original knapsack item table and MST graph are **not fully reconstructible** from the transcript, so we use clearly declared independent datasets instead of inventing their missing values.
+- **[SOURCE: SLIDE]** Uploaded **Chapter 5: Algorithm Design Techniques** PDF, **47 pages**, generated **13 November 2026**. Numbers and original question data are verified from the actual slide images when they appear in this guide. Source references such as "slide 18" mean **PDF page number**.
+- **[SOURCE: LECTURE 04]** **31 October 2026** recording (1h 55m 32s): greedy, 0/1 and fractional knapsack, MST, Kruskal and Prim.
+- **[SOURCE: LECTURE 05]** **14 November 2026** recording (2h 1m 31s): Dijkstra, task scheduling, divide-and-conquer, recursive integer multiplication, merge sort, and an **introductory quicksort walkthrough**. The professor says the quicksort discussion continues next lecture.
+- **[SOURCE LIMITATION]** The uploaded Chapter 5 PDF covers **47 pages**, and **pages 36, 38–46 contain reference-book lists rather than the detailed pseudocode/figures** for task scheduling, integer multiplication, merge sort, quicksort and dynamic programming. In the November 14 recording the instructor refers to **slide 52**, which is **not in this uploaded PDF**. The corresponding explanations here are therefore *transcript-grounded plus explicitly labeled independently completed illustrations*, not verbatim reproductions of missing slides.
+- **[ADDITIONAL EXPLANATION]** Proofs, code variants, exhaustive-optimum checks and some full worked examples are added to make this guide self-contained; these are distinguished from lecturer-provided datasets.
+- **[DEFERRED]** Dynamic programming, matrix-chain multiplication, all-pairs shortest paths and DP 0/1 knapsack appear only as **outline/headings** on slides 3 and 42–46. The available lectures do not develop them yet. **Quicksort is introduced, not fully completed**, and will be revisited.
 
-## Chapter map
+## Chapter map (teach in source order)
 
-1. [Why an algorithm can be correct but not optimal](#51-optimization-and-algorithm-design)
+1. [Optimization and the three paradigms](#51-optimization-and-algorithm-design)
 2. [Greedy choices and their limitations](#52-the-greedy-approach)
-3. [Knapsack: indivisible versus fractional](#53-knapsack-two-different-problems)
-4. [Minimum spanning tree: connect everything cheaply](#54-minimum-spanning-tree-mst)
-5. [Kruskal's algorithm](#55-kruskals-algorithm)
-6. [Prim's algorithm](#56-prims-algorithm)
-7. [Solved exam practice and revision](#57-fully-solved-practice)
+3. [0/1 and fractional knapsack — all six professor examples](#53-knapsack-two-different-problems)
+4. [MST, Kruskal and Prim on the professor's exact graph](#54-minimum-spanning-tree-mst)
+5. [Dijkstra's single-source shortest paths](#58-dijkstras-shortest-path-algorithm)
+6. [Deadline-based task scheduling](#59-task-scheduling-with-deadlines)
+7. [Divide and conquer and recursive multiplication](#510-divide-and-conquer-three-phases)
+8. [Merge sort and initial quicksort](#512-merge-sort-complete-algorithm-and-trace)
+9. [Solved practice, study boundaries and corrections](#514-exam-practice-and-source-accuracy)
 
 ---
 
@@ -128,7 +131,95 @@ Mathematically both maximize **sum(v[i]×x[i])**, subject to **sum(w[i]×x[i])<=
 
 Once a rule is chosen, apply it consistently to the remaining candidates; don't combine outcomes from three different rules and pretend that was one greedy algorithm.
 
-### Question 3 — Compare the three rules for 0/1 knapsack
+### Source question A — All three greedy 0/1 knapsack strategies from slides 18–20
+
+**[SOURCE: SLIDES 18–20; LECTURE 04]** This is now the professor's **exact original data**, not an independent replacement.
+
+**QUESTION / GIVEN:** A knapsack has capacity **W=10 kg**. Each item must be taken **whole** or **not at all**. Compare three greedy strategies: highest value, highest value/weight ratio, and lowest weight. State the selected items, weight, value and unused capacity for *each* strategy.
+
+| Item | Weight (kg) | Value (₹) | Value per kg |
+|---|---:|---:|---:|
+| A | 5 | 30 | 6.00 |
+| B | 4 | 20 | 5.00 |
+| C | 6 | 24 | 4.00 |
+| D | 3 | 17 | 5.67 |
+
+**Strategy 1 — decreasing absolute value (A,C,B,D)**
+
+| Candidate | Fits? | Action | Weight used | Total value |
+|---|---|---|---:|---:|
+| A (5,30) | Yes | Select A | 5 | 30 |
+| C (6,24) | No — only 5 capacity left | Skip | 5 | 30 |
+| B (4,20) | Yes — 4≤5 | Select B | 9 | 50 |
+| D (3,17) | No — only 1 left | Skip | 9 | 50 |
+
+**Answer:** {A,B}, **9 kg**, value **₹50**, unused capacity **1 kg**.
+
+**Strategy 2 — decreasing value/weight (A,D,B,C)**
+
+- Select A: weight 5, value 30, remaining 5.
+- Select D: weight 3, value +17, remaining 2.
+- B weighs 4 and C weighs 6, so neither fits; skip both.
+- **Answer:** {A,D}, **8 kg**, value **₹47**, unused **2 kg**.
+
+**Strategy 3 — increasing weight (D,B,A,C)**
+
+- Select D: weight 3, value 17, remaining 7.
+- Select B: weight 4, value +20, remaining 3.
+- A weighs 5 and C weighs 6, so both are rejected.
+- **Answer:** {D,B}, **7 kg**, value **₹37**, unused **3 kg**.
+
+**Verification:** All results respect W=10. Exhaustive feasible comparisons include A+B=₹50, A+D=₹47, B+C=₹44, C+D=₹41, B+D=₹37. No triple fits, and each single item has value <₹50. **For this particular table the true 0/1 optimum is ₹50 (A+B).** That doesn't establish that the highest-value greedy rule always succeeds on other inputs.
+
+**Slide correction:** PDF p.17's *headline* says sort by **increasing** weight but its pseudocode step 1 mistakenly says **decreasing**. The illustrated answer on p.20 and the professor's explanation clearly follow **increasing weight**; use that for strategy 3.
+
+### Source question B — All three fractional knapsack strategies from slides 24–26
+
+**[SOURCE: SLIDES 24–26; LECTURE 04]** Use the **same item table** and capacity W=10 kg, but now taking fractions of an item is allowed and value is proportional to weight.
+
+**ASK:** Run each ordering strategy. At the first item too large for remaining capacity, take exactly the needed fraction and stop.
+
+**Strategy 1 — decreasing absolute value (A,C,B,D):**
+1. Take all A (5 kg, ₹30), remaining capacity 5 kg.
+2. C weighs 6 kg. Take **5/6 of C** = 5 kg, worth (5/6)×₹24=**₹20**.
+3. Final: A 100%, C **83⅓%**; weight **10 kg**, value **₹50**.
+
+**Strategy 2 — decreasing value/weight ratio (A,D,B,C):**
+1. A: 5 kg, ₹30, remaining 5 kg.
+2. D: 3 kg, ₹17, remaining 2 kg.
+3. B weighs 4 kg; take **2/4 = ½** of B, worth ₹10.
+4. Final: A 100%, D 100%, B **50%**; weight **10 kg**, value **₹57**.
+
+**Strategy 3 — increasing weight (D,B,A,C):**
+1. D: 3 kg, ₹17, remaining 7 kg.
+2. B: 4 kg, ₹20, remaining 3 kg.
+3. A weighs 5 kg; take **3/5 = 60%** of A, worth 0.6×₹30=₹18.
+4. Final: D 100%, B 100%, A **60%**; weight **10 kg**, value **₹55**.
+
+**Compare and verify:** ₹50 versus **₹57** versus ₹55. Only **descending value/weight ratio** is guaranteed optimal for classical fractional knapsack, under the linear-value/divisibility assumptions. Its ₹57 is the true optimum for this table, not merely the best of these three guesses.
+
+### Source question C — Important error in slide 13's four-item 0/1 illustration
+
+**[SOURCE: SLIDE 13; INDEPENDENT MATHEMATICAL CHECK]** This is a **different dataset** from the professor's 10 kg table, so never mix the answers.
+
+**Given:** Capacity **W=50** and items:
+
+| Item | Weight | Value |
+|---|---:|---:|
+| 1 | 10 | 60 |
+| 2 | 20 | 100 |
+| 3 | 30 | 120 |
+| 4 | 40 | 180 |
+
+The slide explicitly labels **items 1+2** (weight 30, value **160**) as an "optimal solution." **That label is incorrect**. Check the alternative **items 1+4**: weight 10+40=**50**, value 60+180=**240**, feasible and strictly better than 160. Items 2+3 give 220, also better than 160.
+
+Check all feasible two-item combinations: 1+2=160 (weight30), 1+3=180 (40), 1+4=**240** (50), 2+3=220 (50); pairs 2+4 or 3+4 exceed 50. No combination of three or more items fits within 50. Therefore **the true 0/1 optimum is 240, taking items 1 and 4**.
+
+The **fractional** slide example takes item 1 (60), item 2 (100), and half of item 4 (90), for **250**. That fractional result *is* correct and is greater than the 0/1 optimum of 240. This provides a useful exam check: permitting fractions cannot make the optimum smaller.
+
+**Source-integrity rule:** We preserve the professor's original numbers and identify the inconsistency; we never silently repeat “160 is optimum.”
+
+### Additional question 3 — Independent 0/1 counterexample for transfer of understanding
 
 **Given [ADDITIONAL EXPLANATION, independent complete dataset]:**
 
@@ -173,7 +264,7 @@ GREEDY_01_KNAPSACK(items,W,criterion):
 
 This runs in **O(n log n)** for comparison sorting plus O(n) selection. It gives a *feasible greedy candidate*, **not a guaranteed optimal solution** for general 0/1 knapsack. A dynamic-programming optimum is a later, distinct topic; don't label that DP algorithm as taught in this lecture.
 
-### Question 4 — Fractional knapsack with exactly the same data
+### Additional question 4 — Independent fractional dataset
 
 **Given:** Same A(10,60), B(20,100), C(30,120), capacity W=50, but **fractions are allowed**.
 
