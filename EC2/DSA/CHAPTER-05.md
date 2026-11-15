@@ -804,7 +804,7 @@ PARTITION(A,low,high):               # Lomuto scheme
 
 ---
 
-## 5.7 Fully solved practice — ask first, solve, check
+## 5.14 Exam practice and source accuracy
 
 **Q1. What distinguishes a feasible solution from an optimal solution?**
 
@@ -854,35 +854,73 @@ Exactly **5** edges; weight **13** in the independent example.
 
 No. They may contain different edge sets if ties allow multiple optimum trees, but all MSTs for a given weighted graph have the **same minimal total weight**.
 
-### What can you confidently say was actually taught?
+### Additional questions Q13–Q25 (try before reading the answers)
 
-| Topic | October 31 transcript status | This guide |
+**Q13. For professor's W=10 knapsack items A(5,30), B(4,20), C(6,24), D(3,17), which 0/1 greedy rule gives the highest value of the three?**
+
+Highest absolute value first selects A+B, weight 9, value **50**. Ratio first selects A+D for **47** and smallest-weight first D+B for **37**. On this particular item table A+B is also truly optimal.
+
+**Q14. In the same table, what is the value of taking 5/6 of C?**
+
+C has full value 24; fractional value=(5/6)×24=**20**. Combined with A worth 30 gives **50** at capacity 10.
+
+**Q15. Why is value/weight optimal for fractional knapsack but not generally for 0/1?**
+
+A divisible lower-ratio item can be swapped out for an equal weight of higher-ratio material without breaking feasibility. An indivisible 0/1 item cannot be swapped in arbitrary weights; local ratio ordering may block a better combination.
+
+**Q16. What is the actual 0/1 optimum of slide 13's 50-unit example with four items?**
+
+**240** by items 1 and 4 (weights 10+40; values 60+180). The slide mistakenly calls 160 optimal. Fractional optimum is **250** under the slide's ratio strategy.
+
+**Q17. For MST slide 31 Graph 1, list the selected Kruskal edges and total weight.**
+
+BE1, BC2, AD3, EF3 and AB4 (or equal-weight tie-safe alternatives if valid), cost **13**, connecting all six vertices with five edges. The diagram has nine edges even though its caption says eight.
+
+**Q18. In Prim starting at A on the same graph, why does BE1 not come first?**
+
+Neither B nor E is yet **visited**; Prim's next edge must cross from the already visited tree to an unvisited vertex. Initial eligible cheapest is **AD3**, then AB4, then BE1.
+
+**Q19. What is the difference between distance[v] and weight(u,v) in Dijkstra?**
+
+distance[v] is the **cumulative shortest-known source-to-v cost**, while weight(u,v) is the cost of one edge. Relaxation uses **distance[u]+weight(u,v)**.
+
+**Q20. In slide 35 Graph 1, what is the shortest path A→F?**
+
+**A→B→C→F**, cost **4+1+2=7**. E.g. A→D→E→F is 2+3+6=11 and is not as short.
+
+**Q21. The professor scheduled T1 at slot 2. Why does T3, also with deadline 2, go into slot 1?**
+
+Because slot 2 is taken and **finishing earlier than a deadline is legal**. Final slots [T3,T1,T5] and total profit **142**.
+
+**Q22. Explain recurrence for classical recursive multiplication.**
+
+Four half-size multiplications plus O(n) shift/add work: **T(n)=4T(n/2)+O(n)=Θ(n²)** in a simple digit-operation model. It is a multiplication algorithm, not prime factorization.
+
+**Q23. Explain why merge sort takes Θ(n log n) for input size n.**
+
+Each recursion level processes a total of n elements during merging, and splitting in halves gives approximately log₂ n levels. Base case is one element; temporary arrays cost O(n) extra space.
+
+**Q24. In merge sort, if the left temporary array is finished while right still contains two values, what happens?**
+
+Copy the remaining **two right values in their original order** into the output. Do not access past the left array's end or lose the remaining values.
+
+**Q25. In quicksort with last pivot 5, what happens after first partition of [10,7,8,9,1,5]?**
+
+With the Lomuto scheme, array becomes **[1,5,8,9,10,7]**, pivot 5 is fixed at index 1. Recursively sort the right partition. This is a supplementary full trace; the professor only briefly introduced quicksort in this lecture.
+
+### Coverage and correction ledger
+
+| Content | Verified source | Study status |
 |---|---|---|
-| Greedy/local/global optimum, optimization | Explained in lecture | Full rationale + counterexample |
-| Divide & conquer / dynamic programming | Brief introduction only | Brief comparison only |
-| General greedy template | Explained from lecture | Runnable-style pseudocode |
-| 0/1 and fractional knapsack | Three strategies and examples discussed | Explicit, complete independent dataset + correctness distinctions |
-| MST definition | Explained and tested verbally | Complete graph/tree definitions |
-| Kruskal and Prim | Both demonstrated with temporarily shared slide graphs | Full independent six-vertex worked graph, consistent with narrated selection order/total |
-| Dijkstra | Explicitly deferred | **Not taught here; no module yet** |
+| Optimization, greedy criteria, fractional knapsack, 0/1 examples | Oct 31 recording, PDF pp. 7–26 | **Covered**, includes all original numerical examples |
+| Original MST Kruskal and Prim | Oct 31 recording, PDF pp. 27–31 | **Covered**, Graph 1 verified (nine edges) |
+| Dijkstra shortest paths | Nov 14 recording, PDF pp. 32–35 | **Covered**, separates slide graph and classroom graph |
+| Task scheduling | Nov 14 recording; PDF p.36 lacks data | **Covered**, transcript-based exact task placement; unknown T2/T4 profits not fabricated |
+| Divide and conquer, integer multiplication | Nov 14 recording; PDF pp. 37–39 mainly references | **Covered**, supplemented with full verified worked multiplication |
+| Merge sort | Nov 14 recording; PDF p.40 references only | **Covered**, step-by-step index recursion, pointers and complexity |
+| QuickSort | Nov 14 recording; PDF p.41 references only | **Introduced only**, full algorithm/dry run marked supplementary; continues next lecture |
+| Dynamic programming, matrix-chain, all-pairs and DP 0/1 knapsack | PDF pp. 42–46 headings/reference lists | **Not taught in supplied recordings**; deferred |
 
-### Revision checklist before the next lecture
+**Known source issues:** PDF p.13 incorrectly identifies a 160-value 0/1 answer as optimal (240 is achievable); PDF p.17 contradicts its own “increasing weight” criterion by writing “decreasing” in one pseudocode line; PDF p.31 says Graph 1 has 8 edges though it has 9; PDF p.32 highlights a 16-cost route as shortest while listing a 10-cost route. These are documented in their own worked examples rather than silently corrected.
 
-- [ ] I can formulate a max/min optimization problem, objective and feasibility constraints.
-- [ ] I understand why a locally smallest choice may fail globally.
-- [ ] I can explain when a greedy strategy **is** provably optimal (not just “fast”).
-- [ ] I can compare the three item-selection rules and their failure in general 0/1 knapsack.
-- [ ] I can compute the fractional share and prorated value of the last item.
-- [ ] I know a tree is connected, **acyclic** and has V−1 edges.
-- [ ] I can build Kruskal's selected edges using sorting and Union–Find.
-- [ ] I can run Prim using the crossing-edge condition and a visited set.
-- [ ] I can explain why MST does **not** answer a shortest-path query.
-
-### Open source-verification work
-
-The separate **Chapter 5 PDF** is not available in the supplied attachments or located study files. Before marking the material as a faithful *slide-by-slide transcription*, obtain that PDF to reconcile:
-1. The professor's exact 0/1 and fractional knapsack **item tables**, three selection strategies and final values.
-2. Kruskal/Prim slide **29/30 graph edge weights**, the marked choices and any corrected graph.
-3. Any slide-specific question wording or extra homework omitted by the transcript.
-
-**Do not replace the complete independent examples above with guesses.** They are intentionally labeled and mathematically reproducible. For a new reader, every problem is fully specified, whether or not the original slide is available.
+**What to study next:** Finish the new complete Chapter 5 content **in section order (5.1 through 5.14)**; attempt all 25 review questions, and wait for the next lecture before treating QuickSort or Dynamic Programming as completely taught. Original slides and recordings remain the source of truth, while this book reports any identified inconsistencies explicitly.
