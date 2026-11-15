@@ -1,26 +1,20 @@
 # BITS M.Tech — Study Hub
 
-A private, progressively built **self-contained textbook and exam-preparation reference** based on the course transcripts and available slide decks. Explanations are arranged from basic concepts to algorithms and fully specified practice problems, avoiding dependencies on watching the videos.
+A private, progressively built **self-contained textbook and exam reference** based on the lecture transcripts and verified slides. The goal is for a new reader to understand **what is being asked, what data is given, how the algorithm works, and how the answer is checked** without replaying videos.
 
 ## EC2 — Data Structures and Algorithms Design
 
-Start at the **[DSA Master Index](EC2/DSA/README.md)**.
+**[DSA master index](EC2/DSA/README.md)**
 
-- **[Chapter 4: Dictionaries, Hashing, Bloom Filters, BST, AVL, Rank/Range, k-d Trees](EC2/DSA/CHAPTER-04.md)** — All relevant DSA lectures through October 31, 2026; complete to the supplied chapter boundary.
-- **[Chapter 5: Algorithm Design — Greedy, Knapsack, Kruskal, Prim](EC2/DSA/CHAPTER-05.md)** — Started in the October 31 lecture; more material expected later.
-- [Optional Python AVL and Bloom planning reference](EC2/DSA/reference_code.py).
+- **[Chapter 4 — Dictionary and Tree Data Structures](EC2/DSA/CHAPTER-04.md)**: Dictionaries, hashing, Bloom filters, BST, AVL, rank and range queries, k-d trees. Complete through the October 31 chapter boundary.
+- **[Chapter 5 — Algorithm Design Techniques](EC2/DSA/CHAPTER-05.md)**: Greedy, 0/1 and fractional knapsack, MST/Kruskal/Prim, Dijkstra, scheduling, divide-and-conquer, integer multiplication, merge sort and introductory quicksort, based on **October 31 and November 14** lectures and the 47-page Chapter 5 PDF.
+- [Optional Python AVL/Bloom reference](EC2/DSA/reference_code.py).
 
-## EC2 — Cloud Computing
+## How the textbook is maintained
 
-Start at the **[Cloud Computing Master Index](EC2/Cloud-Computing/README.md)**.
+1. Read the chapter from the beginning if new to the material.
+2. Every problem supplies the **question, original or clearly labeled reconstructed dataset, steps, solution and verification**.
+3. Source inconsistencies are noted instead of silently corrected.
+4. New lecture material extends **the same chapter file** until the professor starts another chapter.
 
-- **[Chapter 7: Container Orchestration — Docker Swarm and Kubernetes](EC2/Cloud-Computing/CHAPTER-07.md)** — Lecture of October 11, 2026; lecture-grounded first draft, with FreshCart deployment case study, worked checks and source-boundary notes. Hands-on execution is not yet verified.
-
-## Study method
-
-1. Read the chapter in order from first principles.
-2. For each problem: read **the full ask and given data**, try independently, then follow the provided steps and verify the output.
-3. Revise algorithms, complexity and pitfalls using the chapter's own checklist.
-4. Append later sessions to the **existing chapter document**, creating a new chapter file only when the professor begins another chapter.
-
-**Source policy:** [Study rules](STUDY-RULES.md). Chapter 5's slide deck has not been provided; independent worked examples are marked as such and missing source figures are not invented.
+[Study rules](STUDY-RULES.md).
