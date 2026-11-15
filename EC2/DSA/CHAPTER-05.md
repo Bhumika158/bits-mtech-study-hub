@@ -580,6 +580,230 @@ SCHEDULE(tasks):
 
 ---
 
+## 5.10 Divide and conquer — the three phases (November 14)
+
+**[LECTURE 05, pp. 19–21; PDF outline pp. 37–39]**
+
+### What problem does this paradigm address?
+
+**QUESTION:** A problem is too large to solve conveniently in one step. Can it be broken into smaller problems, solved recursively, then combined into an answer for the original problem?
+
+1. **Divide:** Partition an input of size n into a number a of smaller subproblems, often of size n/b each.
+2. **Conquer:** Solve each subproblem, recursively, until a **base case** can be answered directly.
+3. **Combine:** Put the sub-results together with additional work f(n) to produce the final result.
+
+A standard recurrence for a *suitable* equal-sized divide-and-conquer algorithm is:
+
+\[
+T(n)=aT(n/b)+f(n)
+\]
+
+**What each symbol means:** a=number of recursive subproblems; b=factor by which subproblem size decreases; f(n)=cost of dividing/composing beyond the recursive calls. The recurrence is **not a universal formula that applies without checking an algorithm's actual calls**.
+
+The professor mentions the **Master Theorem**. For merge sort, a=2, b=2, f(n)=Θ(n), so T(n)=2T(n/2)+Θ(n)=Θ(n log n).
+
+### The base case and the return path
+
+Take an array of eight keys and split it into halves of four, then halves of two, then singletons. **Why stop at size 1?** A single-element array is already sorted; recursion returns to the caller. “Conquer” does not mean repeating division forever—without a base case the algorithm would not terminate.
+
+**Exam distinction:** In merge sort, **sorting actually happens during the combine phase**: the halves are recursively sorted, then merged into one sorted sequence.
+
+---
+
+## 5.11 Recursive integer multiplication — correct the terminology
+
+**[LECTURE 05, pp. 20–21; PDF p.39 is only a topic/reference page]**
+
+The lecturer sometimes calls the example "integer factorization," but his described task is to **multiply two integers**, *not* find the prime factors of an integer. We label it **recursive integer multiplication**, preserving the actual mathematical task.
+
+### Full problem: multiply 1234 × 5678
+
+**GIVEN:** Both numbers have 4 decimal digits. Divide each into two equal 2-digit halves.
+
+1234 = 12×100 + 34; 5678 = 56×100 + 78.
+
+Call the halves a=12,b=34,c=56,d=78. The mathematical identity is
+
+\[
+(100a+b)(100c+d)=10^4(ac)+10^2(ad+bc)+bd.
+\]
+
+**ASK:** Compute the product recursively using **four half-size products**, then recombine.
+
+| Subproduct | Calculation | Result |
+|---|---|---:|
+| ac | 12×56 | 672 |
+| ad | 12×78 | 936 |
+| bc | 34×56 | 1904 |
+| bd | 34×78 | 2652 |
+
+**Combine:** 672×10000 + (936+1904)×100 + 2652 = 6,720,000 + 284,000 + 2,652 = **7,006,652**.
+
+**Verification:** Direct arithmetic 1234×5678 = **7,006,652**.
+
+**How smaller products become single-digit multiplications:** Example ac=12×56 decomposes a=1,b=2,c=5,d=6, so 12×56=(1×5)×100+(1×6+2×5)×10+(2×6)=500+160+12=672. Continue until single-digit products (base case).
+
+~~~text
+MULTIPLY_CLASSICAL(x,y,n):
+    if n == 1: return x * y
+    pad shorter input with leading zeros to n digits
+    half = n/2
+    split x into a,b; split y into c,d
+    p = MULTIPLY_CLASSICAL(a,c,half)
+    q = MULTIPLY_CLASSICAL(a,d,half)
+    r = MULTIPLY_CLASSICAL(b,c,half)
+    t = MULTIPLY_CLASSICAL(b,d,half)
+    return p*10^n + (q+r)*10^half + t
+~~~
+
+Here n is assumed even (pad to an appropriate power of two for straightforward recursive splitting). Digits and carries are handled by arithmetic; leading zero padding does not change numerical values. This is **independently completed pseudocode** consistent with the lecturer's four-subproduct explanation.
+
+**Complexity (digit-operation model):** T(n)=4T(n/2)+O(n)=Θ(n²) with standard digit arithmetic; the high-level lecture does not teach faster multiplication such as Karatsuba yet. Do **not** call this faster asymptotically than ordinary grade-school multiplication merely because it uses divide-and-conquer.
+
+---
+
+## 5.12 Merge sort — complete algorithm and trace (November 14)
+
+**[LECTURE 05 pp. 21–30; PDF p.40 only gives a heading/reference list]**
+
+### 5.12.1 The precise question
+
+**GIVEN:** An array of unsorted integers, e.g. **[5,4,3,2,1]**—a five-element sequence the professor explicitly walks through during the lecture.
+
+**ASK:** Sort ascending using **MERGE_SORT**. Show the recursive splitting, the base cases, the merger of adjacent sorted subarrays, the movements of pointers i and j, and the time/space costs.
+
+### 5.12.2 Split by index: no hidden slide required
+
+Use zero-based inclusive indices. For array A[0..4]=[5,4,3,2,1]:
+
+1. mid = floor((0+4)/2)=2 → left A[0..2]=[5,4,3] and right A[3..4]=[2,1].
+2. Left A[0..2] → A[0..1]=[5,4] and A[2..2]=[3].
+3. A[0..1] → A[0..0]=[5] and A[1..1]=[4]. Each singleton is already sorted.
+4. Merge the adjacent [5] and [4] → [4,5].
+5. Merge [4,5] with [3] → **[3,4,5]**.
+6. On the right, merge [2] and [1] → **[1,2]**.
+7. Finally merge [3,4,5] and [1,2] → **[1,2,3,4,5]**.
+
+**Return/call structure:**
+
+~~~text
+MERGE_SORT(0,4)
+  MERGE_SORT(0,2)
+    MERGE_SORT(0,1)
+      MERGE_SORT(0,0)  # return
+      MERGE_SORT(1,1)  # return
+      MERGE(0,0,1) -> [4,5]
+    MERGE_SORT(2,2)    # return
+    MERGE(0,1,2) -> [3,4,5]
+  MERGE_SORT(3,4)
+    MERGE_SORT(3,3)    # return
+    MERGE_SORT(4,4)    # return
+    MERGE(3,3,4) -> [1,2]
+  MERGE(0,2,4) -> [1,2,3,4,5]
+~~~
+
+### 5.12.3 What are i, j and k during MERGE?
+
+**GIVEN:** At the last step, left sorted subarray L=[3,4,5], right sorted subarray R=[1,2]. Indices **i=0** for L, **j=0** for R, **k** is the output/write position in the original array.
+
+**ASK:** Compare L[i] and R[j], write the smaller key, advance **only the pointer from which it was taken**, and advance output k.
+
+| Comparison | Output item | New i | New j | Output prefix |
+|---|---:|---:|---:|---|
+| L[0]=3 vs R[0]=1 | 1 (right) | 0 | 1 | [1] |
+| L[0]=3 vs R[1]=2 | 2 (right) | 0 | 2 | [1,2] |
+| Right exhausted | Copy 3,4,5 from left | 3 | 2 | **[1,2,3,4,5]** |
+
+**Important:** The professor specifically asks what happens after either temporary array is exhausted. **Copy the leftover elements from the other half**; otherwise the algorithm loses keys. The i/j pointers must not read past their arrays' lengths.
+
+### 5.12.4 Complete implementation algorithms
+
+~~~text
+MERGE_SORT(A,begin,end):
+    if begin >= end: return             # one or zero items
+    mid = begin + floor((end-begin)/2)
+    MERGE_SORT(A,begin,mid)
+    MERGE_SORT(A,mid+1,end)
+    MERGE(A,begin,mid,end)
+
+MERGE(A,begin,mid,end):
+    L = copy of A[begin..mid]
+    R = copy of A[mid+1..end]
+    i=0; j=0; k=begin
+    while i < len(L) and j < len(R):
+        if L[i] <= R[j]:                 # <= preserves stability
+            A[k] = L[i]; i += 1
+        else:
+            A[k] = R[j]; j += 1
+        k += 1
+    while i < len(L):
+        A[k] = L[i]; i += 1; k += 1
+    while j < len(R):
+        A[k] = R[j]; j += 1; k += 1
+~~~
+
+**Why two adjacent subarrays?** The recursive index ranges are [begin..mid] and [mid+1..end], so their elements are consecutive within the original array. The code only merges **sorted** halves; trying to merge two arbitrary unsorted halves with one comparison pointer each won't sort properly.
+
+### 5.12.5 Exact complexity, stability and limitations
+
+- Split depth ≈log₂ n, each level performs **Θ(n)** merging → **Θ(n log n)** time in best, average and worst case for conventional merge sort.
+- Temporary left/right arrays together can hold O(n) elements → **O(n)** extra array space; recursion stack O(log n) in a balanced split.
+- **Stable** if ties take the element from the left half first (L[i]<=R[j]), preserving the relative order of equal keys.
+- Useful for large/external sorting and parallel processing, with implementation-specific trade-offs; requires extra memory.
+- The professor's detailed eight-item written exercise refers to **slide 52**, but the uploaded Chapter 5 PDF ends at **47 pages**. The full eight-item slide is not here, so we use his complete five-element narrated example without guessing the missing figure.
+
+**Exam questions:** What is the base case? Why is merge O(n)? What if L finishes before R? Why does L[i]<=R[j] matter for stability? Derive T(n)=2T(n/2)+Θ(n) and explain n log n in words.
+
+---
+
+## 5.13 QuickSort — introduction only, continue next lecture
+
+**[LECTURE 05 pp. 30–32; PDF p.41 is a topic heading/reference list]**
+
+The professor explicitly says he has **only introduced** quicksort and will revisit it in the following lecture. The conceptual notes here are complete enough for an introductory revision, but we do **not** claim the class finished all partition examples.
+
+### 5.13.1 Start with the question
+
+**GIVEN [ADDITIONAL EXPLANATION — small independent dataset]:** A=[10,7,8,9,1,5], indices 0..5.
+
+**ASK:** Sort ascending using QuickSort with **last element as pivot** and **Lomuto partition**, as described in the lecture. Explain the first partition and complexity cases.
+
+**What partition guarantees:** After a correct partition, the pivot is in its final sorted index; all keys to its left are <=pivot (for the comparison rule below), and all to the right are >pivot. Each side is then quicksorted recursively.
+
+~~~text
+QUICKSORT(A,low,high):
+    if low >= high: return
+    p = PARTITION(A,low,high)
+    QUICKSORT(A,low,p-1)
+    QUICKSORT(A,p+1,high)
+
+PARTITION(A,low,high):               # Lomuto scheme
+    pivot = A[high]
+    i = low-1
+    for j from low to high-1:
+        if A[j] <= pivot:
+            i += 1
+            swap A[i],A[j]
+    swap A[i+1],A[high]
+    return i+1
+~~~
+
+**First partition trace on A=[10,7,8,9,1,5]:**
+1. Pivot=**5**, i=-1, j=0..4.
+2. 10,7,8,9 are all >5; they stay in the greater-than region.
+3. 1<=5: increment i to 0 and swap A[0] (10) with A[4] (1), producing [1,7,8,9,10,5].
+4. Put the pivot into index i+1=1 by swapping A[1] (7) with A[5] (5): **[1,5,8,9,10,7]**.
+5. Pivot 5 is now in its final correct sorted position, index 1. Quicksort the right part [8,9,10,7]; left part [1] is already done.
+6. Final fully sorted output after all recursive partitions: **[1,5,7,8,9,10]**.
+
+**Why average Θ(n log n) but worst Θ(n²)?** Partition scans Θ(n) elements. If partitions are roughly balanced, recurrence T(n)=2T(n/2)+Θ(n) gives Θ(n log n). If one side repeatedly has n−1 items and the other 0, recurrence T(n)=T(n−1)+Θ(n) sums to Θ(n²). The latter is **not** a direct application of the balanced Master Theorem, despite loose language in the lecture.
+
+**Space:** In-place partitioning uses O(1) extra array cells, but recursive stack adds expected O(log n) on balanced partitions, O(n) in worst-case naive recursion. In general quicksort is **not stable**. Pivot strategies include first, last and random; their distribution of partitions affects performance.
+
+**Teaching boundary:** These are validated implementation details and an independently constructed dry run of the stated partition approach. Exact slide 52 and the lecturer's incomplete quicksort figure are **not available in this upload**. Continue this subsection when the next recording arrives.
+
+---
+
 ## 5.7 Fully solved practice — ask first, solve, check
 
 **Q1. What distinguishes a feasible solution from an optimal solution?**
