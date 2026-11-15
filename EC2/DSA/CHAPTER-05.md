@@ -297,7 +297,7 @@ FRACTIONAL_KNAPSACK(items,W):
 
 **Assumptions:** Positive weights; values proportional to fractions; no fixed setup costs or minimum indivisible unit. Sorting is O(n log n), selection O(n). Greedy by largest *absolute* value or smallest *weight* need not yield optimum, even when fractions are allowed.
 
-**Professor's source example:** He demonstrates three rules for both 0/1 and fractional knapsack, including item fractions such as **5/6** and ratios. However, the complete Chapter 5 item table is not available in the transcript, so we **do not present his final values as a verified replay**; the full example above is independent and reproducible.
+**Source alignment:** The professor demonstrates three rules for both 0/1 and fractional knapsack. His original **W=10** item table and all six results are now reproduced and checked above in Source Questions A and B using **PDF pp. 18–26**. This three-item 50-unit example remains a separate, explicitly independent illustration.
 
 ---
 
@@ -317,7 +317,7 @@ An **undirected graph** has vertices and edges; edges may have weights (costs, l
 
 Real applications from lecture: connecting buildings with cable, road segments, water pipelines or electrical infrastructure. **Caution:** Real networks impose engineering constraints not captured by a simple MST, so these are mathematical cost-model analogies.
 
-**Why isn't MST a shortest path?** MST minimizes the **total cost of the tree** that spans all vertices, not the distance between a particular A and D. Dijkstra (next lecture) addresses a different shortest-path objective.
+**Why isn't MST a shortest path?** MST minimizes the **total cost of the tree** that spans all vertices, not the distance between a particular A and D. **Dijkstra, taught on November 14 and explained in §5.8**, addresses a different shortest-path objective.
 
 ---
 
@@ -441,7 +441,22 @@ The pseudocode assumes a **connected, undirected, weighted graph** so a crossing
 
 If several edges tie for minimum weight, different safe choices can produce different sets of edges. **The minimum total weight is the same** for a fixed input graph, because both are correct MST algorithms. In this independent dataset they select the **same five edges**, only in a different order.
 
-**What the professor leaves for later:** Dijkstra's shortest path is **not** Kruskal or Prim; it answers a different problem. This recording ends by explicitly deferring Dijkstra to the next lecture.
+**Lecture boundary:** On October 31 the professor deferred Dijkstra until the next class; it **was subsequently taught on November 14** and is now fully explained in §5.8. Shortest-path and MST questions must still not be confused.
+
+---
+
+## 5.7 Choosing between the greedy graph algorithms
+
+**Before studying Dijkstra, distinguish what the question asks.**
+
+| Given graph, question asks | Correct target | Algorithm | Result |
+|---|---|---|---|
+| Connect all cities with minimum **total cable cost** | Minimum spanning tree | **Kruskal or Prim** | V−1 edges connecting all vertices, minimal sum |
+| From one city, find **shortest routes to every other city** | Single-source shortest paths | **Dijkstra** for nonnegative weights | Distances plus parent paths |
+
+**A quick counterexample:** A tree built by MST may route A→F along several edges even if the original graph has a direct, cheaper A→F edge. An MST's global total-edge minimum does not imply all source-to-destination paths in that tree are shortest. Likewise, a shortest-path tree need not minimize the total sum of its selected edges.
+
+**Question to answer before every graph exercise:** Are you minimizing the *network installation cost* or the *travel distance from a source*? Choose the algorithm only after answering that.
 
 ---
 
