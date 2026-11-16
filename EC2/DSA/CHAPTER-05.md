@@ -131,6 +131,64 @@ Mathematically both maximize **sum(v[i]×x[i])**, subject to **sum(w[i]×x[i])<=
 
 Once a rule is chosen, apply it consistently to the remaining candidates; don't combine outcomes from three different rules and pretend that was one greedy algorithm.
 
+### PPT algorithm reference — use these for exams (PDF pp. 15–17, 21–23)
+
+The slides provide *three selection criteria* for each knapsack type. To avoid learning a different algorithm for every table, keep the same PPT loop and change **only the sorting order**. This is a faithful consolidation of its repeated steps, not a new competing algorithm.
+
+**0/1 Knapsack — PPT operation order:**
+
+~~~text
+Greedy_01_Knapsack(w, v, n, W)
+1. Sort items in the order specified by the question:
+       decreasing VALUE (slide 15), OR
+       decreasing VALUE/WEIGHT ratio (slide 16), OR
+       increasing WEIGHT (slide 17 title/example).
+2. remainingCapacity = W
+   totalWeight = 0; totalValue = 0; selectedItems = {}
+3. For each item i in the sorted order:
+       If w[i] <= remainingCapacity:
+           Select item i completely.
+           Add i to selectedItems.
+           remainingCapacity -= w[i]
+           totalWeight += w[i]
+           totalValue += v[i]
+       Else: reject/skip this whole item and try next.
+4. Return selectedItems, totalWeight, totalValue.
+~~~
+
+**IMPORTANT slide 17 discrepancy:** Its heading says *increasing* weight (lightest first), but its step 1 mistakenly says *decreasing*. Its worked example on slide 20 uses **increasing**, so this guide flags the wording rather than silently copying an inconsistent procedure.
+
+**Fractional Knapsack — PPT operation order:**
+
+~~~text
+Greedy_Fractional_Knapsack(w, v, n, W)
+1. Sort items in the order specified by the question:
+       decreasing VALUE (slide 21), OR
+       decreasing VALUE/WEIGHT ratio (slide 22), OR
+       increasing WEIGHT (slide 23).
+2. remainingCapacity = W
+   totalWeight = 0; totalValue = 0; selectedItems = {}
+3. For each item i in the sorted order:
+       If w[i] <= remainingCapacity:
+           Select the COMPLETE item i.
+           remainingCapacity -= w[i]
+           totalWeight += w[i]
+           totalValue += v[i]
+       Else:
+           fraction = remainingCapacity / w[i]
+           Select that FRACTION of item i.
+           totalWeight += remainingCapacity
+           totalValue += fraction * v[i]
+           Break
+4. Return selectedItems, totalWeight, totalValue.
+~~~
+
+**Why does fractional mode BREAK while 0/1 does not?** Fractional mode can fill **all remaining capacity** by taking part of the first oversized item (assuming positive weights). In 0/1 mode it must *skip* the oversized item and continue because a smaller later item might still fit.
+
+**Which sorting rule is guaranteed optimal?** Only decreasing **value/weight** for the classical fractional problem. For 0/1, none of these three greedy rules is guaranteed optimal on every input. A slide phrase “maximum value obtained” describes the greedy output, not a proof it is the global optimum.
+
+---
+
 ### Source question A — All three greedy 0/1 knapsack strategies from slides 18–20
 
 **[SOURCE: SLIDES 18–20; LECTURE 04]** This is now the professor's **exact original data**, not an independent replacement.
