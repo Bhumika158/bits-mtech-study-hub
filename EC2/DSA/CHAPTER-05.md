@@ -460,45 +460,128 @@ If several edges tie for minimum weight, different safe choices can produce diff
 
 ---
 
-## 5.8 Dijkstra's algorithm — single-source shortest paths (November 14)
+## 5.8 Dijkstra — fully self-contained lesson (November 14)
 
-### What is the question?
+**Sources:** November 14 transcript and Chapter 5 PDF pp. 32–35. The PDF **p.34 algorithm** is reproduced below with its **step order and identifiers unchanged**; the whitespace is normalized. The professor's classroom example and the slide-35 graph are **different datasets**.
 
-**[LECTURE 05; PDF pages 32–35]** Given a weighted graph and a source S, find both the minimum total path weight from S to *every reachable vertex* and the full path taken. **Unlike MST**, this minimizes distances *from S*, not the sum of edges connecting all vertices.
+### 5.8.1 The question before the calculation
 
-**Important prerequisite [additional mathematical clarification]:** Standard Dijkstra requires **nonnegative edge weights**. Do not apply it to negative-weight examples without a separate correctness check. Unreachable destinations remain at infinity.
+**GIVEN:** A weighted graph G=(V,E) and a source vertex **s** (the starting city). **FIND:** the *minimum total distance* from s to every reachable vertex, **and the route to each one**.
 
-### Algorithm and why the arrays exist
+| Name | Meaning | Example |
+|---|---|---|
+| weight(C,B) | Cost of **one edge** from C to B | 1 |
+| distance[C] | Current **total** source A → C cost | 2 |
+| candidate distance[B] via C | Total A → C → B cost | 2+1=**3** |
 
-- **distance[v]**: best *total source-to-v* cost known so far, initially infinity except source=0. It is **not** the direct edge weight.
-- **parent[v]**: predecessor on the currently best path, initially NULL.
-- **visited[v]**: whether this vertex's shortest distance has been finalized.
+A Dijkstra iteration compares **the current total distance to a destination** against **distance[u] + weight(u,v)**. It never compares merely one edge weight to another. A prerequisite not explicitly written on p.34 is **nonnegative edge weights**. For unreachable vertices, distance remains infinity.
 
-At each iteration select the unvisited vertex U with smallest finite distance. For each unvisited neighbor V with edge weight W, calculate **candidate = distance[U]+W**. If candidate is strictly less than distance[V], replace distance[V] and set parent[V]=U. This step is **edge relaxation**.
+### 5.8.2 Professor's PPT algorithm: preserve exactly the procedure
+
+**[PPT p.34 — same numbered steps, variables and operation sequence]**
 
 ~~~text
-DIJKSTRA(G, source):
-    for v in V:
-        distance[v] = INFINITY
-        parent[v] = NULL
-        visited[v] = FALSE
-    distance[source] = 0
-    while any unvisited vertex has a finite distance:
-        u = unvisited vertex with smallest distance[u]
-        visited[u] = TRUE
-        for each unvisited neighbor v of u:
-            candidate = distance[u] + weight(u,v)
-            if candidate < distance[v]:
-                distance[v] = candidate
-                parent[v] = u
-    return distance,parent
+Dijkstra(G, s)
+1. For each vertex v in V:
+       distance[v] = INFINITY
+       visited[v] = FALSE
+       parent[v] = NULL
+2. distance[s] = 0
+3. Repeat until all reachable vertices are visited:
+       Select an unvisited vertex u
+       having the minimum distance[u].
+       visited[u] = TRUE
+       For each unvisited adjacent vertex v of u:
+           If distance[u] + weight(u, v) < distance[v]:
+               distance[v] = distance[u] + weight(u, v)
+               parent[v] = u
+4. Return distance[], parent[]
 ~~~
 
-**Time:** scanning for minimum costs O(V²+E); with a binary heap and adjacency lists, O((V+E)log V), additional analysis beyond the slide algorithm.
+**Line-by-line teaching:**
 
-### Complete slide exercise — Graph 1, source A (PDF page 35)
+1. We have no paths yet, so each tentative distance is infinity and no node has a parent; nothing has been finalized.
+2. Distance from source to itself is 0 (the zero-edge path).
+3. Choose the **minimum-distance unvisited** u. Mark it visited, then test a route from s through u to each unvisited neighbor v. If cheaper, replace the recorded distance **and parent** (called **relaxation**). For nonnegative edges a visited u is already finalized.
+4. Return distances (costs) and parents (routes). To recover a route, start at a destination and follow its parents back to s, then reverse the order.
 
-**GIVEN:** Six vertices **A,B,C,D,E,F** and the following exact **UNDIRECTED** weighted edges verified from slide 35:
+**Stopping detail:** If all remaining unvisited distances are infinity, those vertices are unreachable; stop. **Tie detail:** The PPT uses strictly less-than, so an equal-cost candidate keeps the previous parent.
+
+### 5.8.3 Full problem A — Professor's LIVE classroom walkthrough
+
+The transcript supplies the following used links, weights, and updates, but **the complete image of the classroom graph is not in the uploaded PDF**. This is therefore a **fully specified reconstruction from the explicitly spoken links**, not a claimed exact copy of the missing classroom drawing.
+
+**GIVEN:** Undirected, nonnegatively weighted graph with vertices {A,B,C,D,E,F}, source A, and these edges:
+
+| Edge | Weight | Edge | Weight |
+|---|---:|---|---:|
+| A–B | 4 | A–C | 2 |
+| A–D | 5 | B–C | 1 |
+| B–E | 3 | C–D | 2 |
+| C–E | 4 | C–F | 6 |
+| D–F | 5 | E–F | 2 |
+
+**ASK:** Compute the **complete distance array after every visited vertex**, record parent changes, and state the paths from A to all vertices.
+
+**Initialization (PPT steps 1–2):**
+
+| Vertex | A | B | C | D | E | F |
+|---|---:|---:|---:|---:|---:|---:|
+| distance | 0 | ∞ | ∞ | ∞ | ∞ | ∞ |
+| visited | F | F | F | F | F | F |
+| parent | — | — | — | — | — | — |
+
+**Iteration 1 — choose A (0).** It is the smallest tentative distance. Mark A visited. Check:
+- A→B: 0+4=4 is less than infinity → set B=4 and parent B=A.
+- A→C: 0+2=2 is less than infinity → set C=2 and parent C=A.
+- A→D: 0+5=5 is less than infinity → set D=5 and parent D=A.
+- E and F are not directly reachable from A; keep infinity.
+
+**Iteration 2 — choose C (2), the smallest unvisited.**
+- C→B: **2+1=3 < 4**, so B improves 4→3; **parent B changes A→C**.
+- C→D: **2+2=4 < 5**, so D improves 5→4; parent D=C.
+- C→E: **2+4=6 < infinity**, so E=6; parent E=C.
+- C→F: **2+6=8 < infinity**, so F=8; parent F=C.
+- Skip A, already visited.
+
+**Iteration 3 — choose B (3).** Its only unvisited neighbor is E. Proposed E=3+3=6, but old E=6, so the PPT test **6 < 6** is false. Do **not** change parent E=C.
+
+**Iteration 4 — choose D (4).** Proposed F=4+5=9, worse than 8. Do nothing.
+
+**Iteration 5 — choose E (6).** Proposed F=6+2=8, tied with old 8. Strict less-than is false; parent F remains C.
+
+**Iteration 6 — choose F (8).** No unvisited neighbor remains; done.
+
+**Mandatory dry-run table:** Entries after each completed selection, in vertex order [A,B,C,D,E,F].
+
+| Selected u | Visited after processing | A | B | C | D | E | F |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Initialize | {} | 0 | ∞ | ∞ | ∞ | ∞ | ∞ |
+| A | {A} | 0 | 4 | 2 | 5 | ∞ | ∞ |
+| C | {A,C} | 0 | 3 | 2 | 4 | 6 | 8 |
+| B | {A,C,B} | 0 | 3 | 2 | 4 | 6 | 8 |
+| D | {A,C,B,D} | 0 | 3 | 2 | 4 | 6 | 8 |
+| E | {A,C,B,D,E} | 0 | 3 | 2 | 4 | 6 | 8 |
+| F | {A,C,B,D,E,F} | 0 | 3 | 2 | 4 | 6 | 8 |
+
+**FINAL ANSWER:**
+
+| Destination | Final distance | Parent-chain backwards | Complete route |
+|---|---:|---|---|
+| A | 0 | — | A |
+| B | 3 | B←C←A | A→C→B (2+1) |
+| C | 2 | C←A | A→C |
+| D | 4 | D←C←A | A→C→D (2+2) |
+| E | 6 | E←C←A | A→C→E (2+4) |
+| F | 8 | F←C←A | A→C→F (2+6) |
+
+**Verification:** Every route weight equals its recorded final distance. A→C→B→E is an **equal-cost** way to reach E (2+1+3=6), and A→C→E→F ties at 8. Since the PPT test uses strict less-than, the earlier parent choice is retained.
+
+**Main lesson:** When relaxing C→B, compare **distance[B]=4** with **distance[C]=2 + edgeweight(C,B)=1**. The new path distance is **3**, not edgeweight 1. The professor revisits this confusion several times in the recording.
+
+### 5.8.4 Full problem B — professor's separate PPT slide-35 Graph 1
+
+**GIVEN:** PDF p.35 Graph 1 uses vertices A,B,C,D,E,F and the **nine** undirected weighted edges below. (Its printed title says “8 edges,” which conflicts with its edge table.)
 
 | Edge | Weight | Edge | Weight | Edge | Weight |
 |---|---:|---|---:|---|---:|
@@ -506,92 +589,116 @@ DIJKSTRA(G, source):
 | B–C | 1 | B–E | 8 | B–F | 7 |
 | C–F | 2 | D–E | 3 | E–F | 6 |
 
-**ASK:** Find distance and parent arrays and shortest paths from A to all vertices. The slide heading calls this “8 edges” although the graph/table list **9**; use the actual nine.
+**ASK:** Run the same PPT Dijkstra(G,A), and return distance, parent and source-to-vertex routes.
 
-**TRACE:** Start distances [A,B,C,D,E,F]=[0,∞,∞,∞,∞,∞].
+| Selected u | A | B | C | D | E | F | Reason |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Initialize | 0 | ∞ | ∞ | ∞ | ∞ | ∞ | Source A=0 |
+| A | 0 | 4 | ∞ | 2 | 5 | ∞ | Direct neighbors |
+| D | 0 | 4 | ∞ | 2 | 5 | ∞ | E candidate 2+3=5 ties |
+| B | 0 | 4 | 5 | 2 | 5 | 11 | C=4+1; F=4+7 |
+| C | 0 | 4 | 5 | 2 | 5 | 7 | F improves 11→5+2 |
+| E | 0 | 4 | 5 | 2 | 5 | 7 | F candidate 5+6 worse |
+| F | 0 | 4 | 5 | 2 | 5 | 7 | Finished |
 
-| Step | Finalize | Relaxation/update | Distances [A,B,C,D,E,F] |
-|---|---|---|---|
-| 1 | A (0) | B=4 via A, D=2 via A, E=5 via A | [0,4,∞,2,5,∞] |
-| 2 | D (2) | E candidate 2+3=5, equal to 5: no update | [0,4,∞,2,5,∞] |
-| 3 | B (4) | C=4+1=5; F=4+7=11; E candidate 12 worse | [0,4,5,2,5,11] |
-| 4 | C (5) | Improve F from 11 to 5+2=7 | [0,4,5,2,5,7] |
-| 5 | E (5) | F candidate 5+6=11, worse | [0,4,5,2,5,7] |
-| 6 | F (7) | Finished | [0,4,5,2,5,7] |
+**FINAL ANSWER:** Distances A=0, B=4, C=5, D=2, E=5, F=**7**. Parent routes: A→B, A→B→C, A→D, A→E (or tied A→D→E), and **A→B→C→F**. Route to F costs **4+1+2=7**. Tie at C/E distance 5 permits a different visit order.
 
-**Tie:** C and E both have 5 at one stage; choosing E before C is equally valid. Strict less-than relaxation preserves the earlier parent when a candidate ties.
+**Slide p.32 discrepancy:** A graphic labels a route of cost **16** shortest despite also listing a route of cost **10**. Under the same stated weights, 16 cannot be the shortest; don't memorize that mislabeled result.
 
-| Target | Shortest distance | Parent | One shortest path |
-|---|---:|---|---|
-| A | 0 | NULL | A |
-| B | 4 | A | A→B |
-| C | 5 | B | A→B→C |
-| D | 2 | A | A→D |
-| E | 5 | A | A→E (also A→D→E has cost 5) |
-| F | **7** | C | **A→B→C→F** |
+### 5.8.5 Check your understanding
 
-**Verification:** 4+1+2=7 for F; D=2 by direct edge; E=5 either direct or via D. No selected parent sequence creates a cycle.
-
-### Separate classroom example — reconstructed only from November 14 narration
-
-The professor uses a **different** graph with A–B=4, A–C=2, A–D=5, C–B=1, C–D=2, C–E=4, C–F=6, B–E=3, D–F=5, E–F=2. These ten edges are sufficient to reproduce his updates; other illustrated links cannot be established exhaustively from transcript text.
-
-| Finalized vertex | Distances [A,B,C,D,E,F] after relaxations |
-|---|---|
-| A | [0,4,2,5,∞,∞] |
-| C | [0,3,2,4,6,8] |
-| B | [0,3,2,4,6,8] |
-| D | [0,3,2,4,6,8] |
-| E | [0,3,2,4,6,8] |
-| F | [0,3,2,4,6,8] |
-
-**Final answer for this classroom example:** A0, B3 via C, C2 via A, D4 via C, E6 via C, F8 via C. **Do not mix it with the slide-35 graph.** In particular, B is updated from 4 to **distance[C] 2 + weight(C,B) 1 = 3**.
-
-### Slide correction — claimed shortest path on page 32
-
-PDF page 32 highlights path A→C→D→F with cost **2+8+6=16** as shortest, although it also lists **A→D→E→F** with cost **5+2+3=10**. Under those displayed values, **10 is less than 16**, so the highlighted claim is inconsistent. The guide flags this rather than reproducing the claim uncritically.
+- **What does infinity mean?** No finite path discovered yet, not an infinite road.
+- **Why parents?** To recover actual route instead of only total weight.
+- **Why can't a visited node improve later?** Nonnegative edges allow safe finalization; that guarantee fails with negative weights.
+- **What if the graph is disconnected?** Unreachable distances stay infinity.
+- **What if there are equal-cost routes?** Parent assignments can differ; both routes may be valid.
+- **Complexity:** The PPT's scan-based selection costs O(V²+E) (usually O(V²) for a simple graph), plus the input graph and O(V) arrays. Priority-queue implementation is supplementary, not a replacement for PPT pseudocode.
 
 ---
 
-## 5.9 Task scheduling — deadlines and profits (November 14)
+## 5.9 Task scheduling — complete question, given table and dry run
 
-**[LECTURE 05 pp.13–19; slides PDF p.36 contains references, not the classroom task table.]**
+**[November 14 transcript pp. 13–19.]** The uploaded PDF's p.36 does **not** include the classroom scheduling table; it contains references only. The algorithm below follows the **professor's narrated steps and variable convention** but is NOT represented as verbatim missing-PPT code.
 
-**QUESTION:** There are unit-duration tasks with deadlines and profits. Only one task fits in each unit time slot; complete selected tasks **no later than** their deadlines and maximize total profit. A task may be completed *earlier than its deadline*.
+### 5.9.1 Problem definition
 
-**Greedy rule:** Sort by **descending profit**; for each task choose the **latest empty slot at or before its deadline**. This keeps earlier slots free for tasks with tighter deadlines. This is provably optimal under the standard unit-duration, independent-profit, common-release-time model.
+**QUESTION:** There are tasks, each taking **one unit of time** and carrying a **deadline** and **profit**. You earn a task's profit only if it finishes **no later than its deadline**. Only one task fits in each slot. **Select a feasible set and timetable maximizing total profit.**
+
+A job with deadline 2 can finish in **slot 1 or 2**. Deadline is **the latest acceptable completion**, not an instruction to occupy exactly slot 2.
+
+**Professor's ordered algorithm as narrated:**
 
 ~~~text
-SCHEDULE(tasks):
-    order tasks by decreasing profit
-    D = max deadline
-    slots[1..D] = EMPTY
-    total = 0
-    for task in sorted tasks:
-        for j from min(D,task.deadline) down to 1:
-            if slots[j] is EMPTY:
-                slots[j] = task
-                total += task.profit
-                break
-    return slots,total
+TaskScheduling(tasks)
+1. Sort all tasks in decreasing order of profit.
+2. Find maxDeadline = maximum task deadline.
+3. Create schedule[1..maxDeadline], all slots EMPTY.
+4. Set totalProfit = 0.
+5. For each task Ti in sorted order:
+       for j = min(Ti.deadline, maxDeadline) DOWN TO 1:
+           if schedule[j] is EMPTY:
+               schedule[j] = Ti
+               totalProfit = totalProfit + Ti.profit
+               break
+6. Return schedule[], totalProfit.
 ~~~
 
-**Full lecture-trace question:** The professor states descending-profit task order **T1,T3,T4,T2,T5**, maximum deadline **3**, T1=(deadline 2, profit 100), T3=(deadline 2, profit 27), T4 and T2 both have deadline 1, and T5=(deadline 3, profit 15). **T4/T2 exact profits are not available in the transcript**; don't invent them.
+**Why latest free slot first?** It preserves early slots for urgent jobs. Under the classical common-release, one-unit, positive-profit model this greedy approach is optimal. It does not automatically solve scheduling with arbitrary durations, dependencies or differing start times.
 
-| Iteration | Task | Try slots (latest first) | Decision | Schedule [1,2,3] | Profit |
+### 5.9.2 Professor's exact known task data and full question
+
+**GIVEN (only transcript-confirmed entries):**
+
+| Task | Deadline | Profit | Note |
+|---|---:|---:|---|
+| T1 | 2 | **100** | Explicit |
+| T2 | 1 | **not recoverable from this PDF/transcript** | Explicit deadline and rank |
+| T3 | 2 | **27** | Explicit |
+| T4 | 1 | **not recoverable from this PDF/transcript** | Explicit deadline and rank |
+| T5 | 3 | **15** | Explicit |
+
+**Sorted-by-profit order explicitly narrated:** T1, T3, T4, T2, T5. **Maximum deadline=3**, so there are exactly **3 slots**. The unknown individual profits for T2 and T4 are **not invented**. The professor's final result can still be traced exactly.
+
+**ASK:** Assign each candidate in that profit order to its *latest free legal slot*, show attempted slots and cumulative profit. Return schedule and total profit.
+
+**Initialize:** Slots 1,2,3 all empty. Think 9–10, 10–11, 11–12 for the three possible slots.
+
+1. **T1** (deadline 2): check slot **2**, free → put T1 there; profit **100**.
+2. **T3** (deadline 2): slot 2 occupied by T1; check slot **1**, free → put T3 there; total **100+27=127**.
+3. **T4** (deadline 1): only slot 1 is legal, already taken → **reject**.
+4. **T2** (deadline 1): only slot 1 legal, taken → **reject**.
+5. **T5** (deadline 3): slot 3 free → put T5 there; total **127+15=142**.
+
+| Iteration | Task | Checked slots | Decision | Timetable [slot1,slot2,slot3] | Total |
 |---|---|---|---|---|---:|
-| Start | — | — | Empty | [—,—,—] | 0 |
-| 1 | T1 | 2 | Accept at 2 | [—,T1,—] | 100 |
-| 2 | T3 | 2 occupied, **1 free** | Accept at 1 | [T3,T1,—] | 127 |
-| 3 | T4 | 1 occupied | Reject | [T3,T1,—] | 127 |
-| 4 | T2 | 1 occupied | Reject | [T3,T1,—] | 127 |
-| 5 | T5 | 3 free | Accept at 3 | **[T3,T1,T5]** | **142** |
+| 0 | — | — | Empty | [—,—,—] | 0 |
+| 1 | T1 | 2 | Select | [—,T1,—] | 100 |
+| 2 | T3 | 2 busy → 1 free | Select | [T3,T1,—] | 127 |
+| 3 | T4 | 1 busy | Skip | [T3,T1,—] | 127 |
+| 4 | T2 | 1 busy | Skip | [T3,T1,—] | 127 |
+| 5 | T5 | 3 free | Select | **[T3,T1,T5]** | **142** |
 
-**Final answer:** slots **1:T3, 2:T1, 3:T5**; profit **27+100+15=142**. This is explicitly confirmed in the recording.
+**FINAL ANSWER:** Slot1=T3, slot2=T1, slot3=T5. **Maximum profit from the professor's sequence = 142**.
 
-**Important conceptual question:** Why can T3 go into slot 1 if its deadline is 2? A deadline is a *latest finishing time*, not a mandatory start slot. This is exactly the confusion the professor addresses.
+**Verify deadlines:** T3 finishes in slot1≤deadline2, T1 in slot2≤deadline2, T5 in slot3≤deadline3. No slot contains multiple jobs.
 
-**Cost:** Sorting O(n log n), simple backward slot search O(nD), auxiliary O(D), where D is maximum deadline. The transcript provides the algorithmic rule; complexity analysis here is supplementary.
+**Important question raised in class:** *Why can T3 be selected when slot2 is already occupied?* Because a task can finish *earlier than deadline2*—slot1 works.
+
+### 5.9.3 Fully specified extra practice: no unseen table required
+
+**QUESTION [SUPPLEMENTARY]:** Schedule J1(deadline2,profit80), J2(deadline1,profit35), J3(deadline2,profit60), J4(deadline3,profit30), with unit-duration jobs and three slots. Show final schedule and profit.
+
+**Solution:** Sort by profit J1(80),J3(60),J2(35),J4(30).
+- J1 → latest legal free slot **2**.
+- J3 → slot2 taken; use **1**.
+- J2 → deadline1 but slot1 taken, so skip.
+- J4 → latest legal free slot **3**.
+
+**FINAL:** [J3,J1,J4] in slots [1,2,3], profit **60+80+30=170**. Verify completion slots are within deadlines. A feasible alternative replacing J3 with J2 yields at most 80+35+30=145.
+
+### 5.9.4 Performance and exam traps
+
+Sorting O(n log n); naive backward slot checking O(nD), where D is maximum deadline; schedule array O(D). **Exam trap:** sorted-by-profit selection sequence is NOT the chronological execution sequence. Another trap: you count profit only if a task is actually assigned to a free slot.
 
 ---
 
