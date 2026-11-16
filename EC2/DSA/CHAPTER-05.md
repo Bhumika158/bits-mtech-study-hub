@@ -815,9 +815,9 @@ Sorting O(n log n); naive backward slot checking O(nD), where D is maximum deadl
 
 A standard recurrence for a *suitable* equal-sized divide-and-conquer algorithm is:
 
-$
+$$
 T(n)=aT(n/b)+f(n)
-$
+$$
 
 **What each symbol means:** a=number of recursive subproblems; b=factor by which subproblem size decreases; f(n)=cost of dividing/composing beyond the recursive calls. The recurrence is **not a universal formula that applies without checking an algorithm's actual calls**.
 
@@ -845,9 +845,9 @@ The lecturer sometimes calls the example "integer factorization," but his descri
 
 Call the halves a=12,b=34,c=56,d=78. The mathematical identity is
 
-$
+$$
 (100a+b)(100c+d)=10^4(ac)+10^2(ad+bc)+bd.
-$
+$$
 
 **ASK:** Compute the product recursively using **four half-size products**, then recombine.
 
