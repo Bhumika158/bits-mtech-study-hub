@@ -411,6 +411,27 @@ KRUSKAL(vertices,weightedEdges):
 
 Using path compression and union-by-rank/size makes these checks very efficient (amortized nearly constant per operation). Sorting normally dominates: **O(E log E)** time, plus union–find overhead.
 
+### Original PPT Kruskal algorithm — PDF page 29
+
+Use the professor's numbered algorithm in this order. This is **the source algorithm**, not a substitute method.
+
+~~~text
+Kruskal(G)
+1. MST = {}
+   totalWeight = 0
+2. Sort all edges in increasing order of weight.
+3. Make each vertex a separate set.
+4. For each edge (u, v, w) in sorted order:
+       If u and v belong to different sets:
+           Add edge (u, v) to MST
+           totalWeight = totalWeight + w
+           Merge the sets containing u and v.
+5. Stop when MST contains (V - 1) edges.
+6. Return MST and totalWeight.
+~~~
+
+**How to read step 4:** Two vertices in the same set are **already connected** by chosen edges, so adding an edge between them would create a cycle. This is why the PPT's “different sets” condition is critical. The accepted edges are exactly the steps shown in the worked example below.
+
 ### Question 5 — Full Kruskal dry run
 
 **[SOURCE: PDF page 31, Graph 1; Lecture 04]** The uploaded slide verifies all NINE edges and weights below, and the professor's total MST weight 13. **Slide typo:** its label says '8 edges', but the diagram and table contain **9**.
@@ -474,6 +495,26 @@ The pseudocode assumes a **connected, undirected, weighted graph** so a crossing
 - Kruskal examines edges in global weight order and maintains **multiple merging components**.
 - Prim maintains **one growing visited component** and picks the cheapest edge crossing out of it.
 - Both optimize **total spanning-tree weight**, but tie choices may yield different valid minimum trees.
+
+### Original PPT Prim algorithm — PDF page 30
+
+~~~text
+Prim(G, start)
+1. MST = {}
+   totalWeight = 0
+   visited = {start}
+2. While MST contains fewer than (V - 1) edges:
+       Find the minimum-weight edge (u, v)
+       such that:
+           u belongs to visited
+           v does not belong to visited
+       Add edge (u, v) to MST
+       Add vertex v to visited
+       totalWeight = totalWeight + weight(u, v)
+3. Return MST and totalWeight
+~~~
+
+**How to read step 2:** The new edge must cross from the **existing visited tree** to an **unvisited** vertex. Prim cannot arbitrarily pick the cheapest edge elsewhere in the graph; that would be Kruskal-like behavior, not Prim's rule. The source code assumes connected undirected weighted G.
 
 ### Question 6 — Prim on the same *fully declared* graph
 
@@ -1097,7 +1138,7 @@ Prim can choose only edges connecting the current **visited** tree to an **unvis
 
 **Q11. How many edges are needed in an MST on six vertices, and how much did our full worked graph cost?**
 
-Exactly **5** edges; weight **13** in the independent example.
+Exactly **5** edges; weight **13** in the **source-verified PDF p.31 Graph 1**.
 
 **Q12. Can different MST trees have different total optimal weights for the same graph?**
 
