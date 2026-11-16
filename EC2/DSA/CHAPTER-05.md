@@ -838,6 +838,43 @@ MERGE_SORT(0,4)
 
 **Important:** The professor specifically asks what happens after either temporary array is exhausted. **Copy the leftover elements from the other half**; otherwise the algorithm loses keys. The i/j pointers must not read past their arrays' lengths.
 
+### Detailed second merge-sort exam question — eight complete input values
+
+**[SUPPLEMENTARY PRACTICE, not a verbatim transcription of the missing slide 52.]** The transcript refers to an eight-element question, but speech recognition does not unambiguously preserve every input value. The following **complete, independently specified question** provides the missing learning exercise without inventing an exact original slide.
+
+**QUESTION:** Sort A=[38,12,27,43,93,11,8,25] with indices **0..7**, using the SAME MERGE_SORT and MERGE algorithms above. Show how **begin, middle and end** split the indices; show the two sorted arrays fed to every MERGE; show the final 8-value result.
+
+**GIVEN:** Array length 8, begin=0, end=7, middle=(0+7)//2=3. The first two recursive calls are MERGE_SORT(A,0,3) and MERGE_SORT(A,4,7).
+
+**Complete combine sequence (left recursive calls are completed before right recursive calls):**
+
+| Merge call | Left sorted values | Right sorted values | Combined sorted section |
+|---|---|---|---|
+| MERGE(A,0,0,1) | [38] | [12] | A[0..1]=[12,38] |
+| MERGE(A,2,2,3) | [27] | [43] | A[2..3]=[27,43] |
+| MERGE(A,0,1,3) | [12,38] | [27,43] | A[0..3]=[12,27,38,43] |
+| MERGE(A,4,4,5) | [93] | [11] | A[4..5]=[11,93] |
+| MERGE(A,6,6,7) | [8] | [25] | A[6..7]=[8,25] |
+| MERGE(A,4,5,7) | [11,93] | [8,25] | A[4..7]=[8,11,25,93] |
+| MERGE(A,0,3,7) | [12,27,38,43] | [8,11,25,93] | A[0..7]=[8,11,12,25,27,38,43,93] |
+
+**Trace the last merge: what do the i and j pointers do?** Start i=0 on left=[12,27,38,43], j=0 on right=[8,11,25,93], k=0 in the original array.
+
+1. Compare 12 to 8; write 8, increase j.
+2. Compare 12 to 11; write 11, increase j.
+3. Compare 12 to 25; write 12, increase i.
+4. Compare 27 to 25; write 25, increase j.
+5. Compare 27 to 93; write 27, increase i.
+6. Compare 38 to 93; write 38, increase i.
+7. Compare 43 to 93; write 43, increase i.
+8. Left exhausted: copy the remaining value 93 from right.
+
+**FINAL ANSWER:** **[8,11,12,25,27,38,43,93]**. Verification: all eight original values appear once, in ascending order. This is why copying the leftover subarray in the professor's algorithm matters.
+
+**Questions to answer before moving on:** Why does the first split use middle=3 rather than 4? Which function creates the temporary left/right arrays? Why are the halves already sorted when MERGE runs? Why does only one of i or j advance after each comparison?
+
+---
+
 ### 5.12.4 Complete implementation algorithms
 
 ~~~text
