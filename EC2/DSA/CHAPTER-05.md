@@ -780,6 +780,38 @@ MULTIPLY_CLASSICAL(x,y,n):
 
 Here n is assumed even (pad to an appropriate power of two for straightforward recursive splitting). Digits and carries are handled by arithmetic; leading zero padding does not change numerical values. This is **independently completed pseudocode** consistent with the lecturer's four-subproduct explanation.
 
+### Detailed recursion walkthrough — what MULTIPLY actually calls
+
+The professor repeatedly asks students to follow the calls rather than jumping from the split to the total. Here is the missing link between his example and the returned answer.
+
+**GIVEN:** MULTIPLY(1234,5678), with four-digit inputs. **ASK:** Show how the call is divided into smaller multiplications and where each result returns.
+
+~~~text
+MULTIPLY(1234,5678)       # 4 digits, split into two 2-digit halves
+├── MULTIPLY(12,56)       # ac -> 672
+│   ├── 1 * 5 = 5
+│   ├── 1 * 6 = 6
+│   ├── 2 * 5 = 10
+│   └── 2 * 6 = 12
+│       combine -> 5*100 + (6+10)*10 + 12 = 672
+├── MULTIPLY(12,78)       # ad -> 936
+├── MULTIPLY(34,56)       # bc -> 1904
+└── MULTIPLY(34,78)       # bd -> 2652
+    RETURN to original call:
+      672*10000 + (936+1904)*100 + 2652 = 7,006,652
+~~~
+
+**What to understand:** The original call waits for ALL FOUR smaller results. A recursive call cannot finish combining the original answer until the smaller calls return values. The four single-digit products under 12×56 terminate immediately, because the base case can multiply single digits without further recursion.
+
+**Verify all other two-digit products without assuming them:**
+- 12×78 = (1×7)×100 + (1×8+2×7)×10 + (2×8) = 700+220+16=**936**.
+- 34×56 = (3×5)×100 + (3×6+4×5)×10 + (4×6) = 1500+380+24=**1904**.
+- 34×78 = (3×7)×100 + (3×8+4×7)×10 + (4×8) = 2100+520+32=**2652**.
+
+**Exam pitfall:** This lecture sometimes calls the topic *integer factorization*, but the actual example is **integer multiplication**. Do not confuse multiplying two numbers with prime factorization of a single integer.
+
+---
+
 **Complexity (digit-operation model):** T(n)=4T(n/2)+O(n)=Θ(n²) with standard digit arithmetic; the high-level lecture does not teach faster multiplication such as Karatsuba yet. Do **not** call this faster asymptotically than ordinary grade-school multiplication merely because it uses divide-and-conquer.
 
 ---
