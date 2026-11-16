@@ -50,6 +50,16 @@ This is called **reconciliation**: continuously compare the **desired state** wi
 
 **Important nuance:** restoring a *replica count* does not guarantee the replacement is *ready* to receive traffic, or that a database's data is recovered. Readiness, persistent storage and appropriate health checks are separate responsibilities.
 
+### 1.2.1 A shop at 9 a.m. versus 7 p.m. — why controllers matter (supplementary)
+
+Imagine **FreshCart**, a grocery app with a website, an API, a cache and a database. At 9 a.m. only a few shoppers are browsing; by 7 p.m. there is a sale and thousands arrive.
+
+- **Without orchestration:** An engineer notices that the API is struggling, logs into a machine, runs another container, edits routing, and hopes that the new container is healthy. If a machine dies during the sale, the engineer has to find another machine and repeat the setup.
+- **With orchestration:** The team describes the expected replicas and the placement/networking requirements. The orchestrator watches what exists, arranges replacements for failed units and exposes eligible copies under stable service names. Scaling can be manual or automated depending on tool and configuration.
+- **What orchestration cannot fix by itself:** A broken SQL query, missing database backups, an API that returns errors while its process is running, or a server fleet with no spare capacity. Those still need application engineering, health checks, data protection and/or added infrastructure.
+
+**Mental model:** *A container runtime starts one worker; an orchestrator coordinates the workforce across machines.*
+
 ### 1.3 Responsibilities (slides 5–7)
 
 | Problem | Orchestrator capability | Concrete interpretation |
@@ -137,6 +147,16 @@ This is called **reconciliation**: continuously compare the **desired state** wi
 
 **Communications (slide 11):** `2377/tcp` swarm management; `7946/tcp+udp` node discovery/communication; `4789/udp` overlay data traffic. Mutual TLS protects control-plane/node communications. **[Slide-detail]** These are Swarm-relevant ports, not arbitrary application ports; security groups must still be properly configured.
 
+### 3.2.1 Manager and worker — a concrete failure story (supplementary)
+
+Suppose Swarm has **one manager M** and **two workers W1 and W2**. The API service asks for **three running replicas**. M schedules API tasks onto eligible nodes, and the worker agents report what is happening.
+
+If the API task on W1 crashes, the manager compares the running count with the service definition and schedules a replacement task. The worker's Docker Engine runs the container. The **manager decides** what must be true; the **worker executes** the assigned task.
+
+If **W1 itself disappears**, Swarm can place replacement tasks on another *eligible* node, subject to CPU, memory and placement constraints. If there is no eligible capacity, the tasks can remain pending. If the **only manager M** disappears, the existing containers may continue serving, but new scheduling and service changes are impaired until management is restored. A second worker does not automatically become a new manager.
+
+**Contrast with an organization:** The manager assigns a job and checks whether it is completed; an employee actually performs the job. The analogy is only about responsibilities, not about automatic human replacement or exact timing.
+
 ### 3.3 Stack → service → task → container (slides 12–13)
 
 **Original ask:** If FreshCart has four components and seven running copies, what is a *stack*, *service*, *task* and *container*? Why are the numbers different?
@@ -169,10 +189,34 @@ Total: 4 services, 2 + 3 + 1 + 1 = 7 tasks/containers
 
 Raft-based managers require a **majority** of the configured manager set to agree and make cluster-management decisions:
 
-\[
-\text{Quorum}(N)=\left\lfloor N/2\right\rfloor+1,\qquad
-\text{tolerable manager failures}=N-\text{Quorum}(N)=\left\lfloor (N-1)/2\right\rfloor.
-\]
+**Readable formulas (no special math renderer needed):**
+
+```text
+N = total number of Swarm manager nodes
+Quorum = floor(N / 2) + 1
+Maximum manager failures tolerated = N - Quorum
+                                   = floor((N - 1) / 2)
+```
+
+Here **floor** means *round down to the nearest whole number* (for example, floor(1.5) = 1). It is **not** the modulo/remainder operator. A majority means **more than half**, not just half.
+
+**Worked example — 3 managers:**
+
+1. Total managers: N = 3.
+2. Half of 3 is 1.5; round down to get 1, then add 1. **Quorum = 2**.
+3. If one manager crashes, two managers are still available; 2 meets the quorum.
+4. If two crash, only one remains; 1 is below quorum. The cluster cannot make new agreed control-plane decisions.
+5. Therefore **maximum failures tolerated = 3 - 2 = 1**.
+
+**Worked example — why 4 is no better than 3:**
+
+1. N = 4. Half is 2; floor(2) + 1 = **3 managers needed for quorum**.
+2. One failure leaves 3: quorum survives. Two failures leave 2: quorum is lost.
+3. Therefore 4 managers still tolerate **only one failure**. To tolerate two, use 5 managers (quorum 3; two may fail).
+
+**Real-life analogy (supplementary):** A committee must have *more than half its voting members present* before making binding decisions. Three members need two; four members need three. An absent committee member is like a failed manager; ordinary workers are not automatically voting committee members.
+
+**Important:** A lost control-plane quorum is not identical to every running container immediately stopping. Existing application containers can continue to run, but the managers cannot reliably agree on new changes or replacements until quorum returns.
 
 | Managers N | Quorum | Failures tolerated |
 |---:|---:|---:|
@@ -218,6 +262,19 @@ Browser -> worker-2:80  [published Swarm ingress]
 ```
 
 **Not the same thing:** An overlay provides **inter-node container connectivity**; routing mesh handles **external entry to a published service**. The professor specifically discussed the fact that the overlay uses the host network as its underlying transport (class Q&A ~1:05–1:07).
+
+### 3.5.1 Two networks, two very different jobs (supplementary)
+
+Imagine a browser calling **http://node-A:80**. Node A is part of FreshCart's Swarm, but only node B hosts a healthy web-service task.
+
+1. **Ingress routing mesh:** Port 80 has been published in ingress mode. Node A can accept the browser's connection even though the web task is on B.
+2. **Routing:** Swarm's routing mesh forwards the connection to an eligible web task, such as the one on node B.
+3. **Internal overlay network:** The web container calls the API using a service name such as `api:3000`. Containers attached to the same overlay network can communicate even if they are on different hosts.
+4. **Service discovery/VIP:** The stable API service name hides the changing IP addresses of individual API tasks.
+
+**Analogy:** A shopping mall has a **public front gate** (ingress) and **internal corridors** connecting shops (overlay network). Reaching the mall entrance does not mean the shop must be beside the entrance.
+
+**Common error:** An overlay network is a *logical network built over the physical/host network*; the underlying machines still need functioning network connectivity and required ports. Do not assume simply defining an overlay allows traffic through every firewall.
 
 ### 3.6 Stack file and deployment mechanics (slide 15)
 
@@ -367,6 +424,16 @@ Swarm is built into Docker, simpler to introduce, supports orchestration/rolling
 
 **[Supplementary accuracy note]** A Deployment ordinarily delegates replica maintenance through a ReplicaSet; the scheduler chooses nodes for Pods, not Deployments. Do not claim 'etcd deploys pods' or 'the API server starts the container.' The slide's short diagrams compress these distinct responsibilities.
 
+### 4.3.1 Pod crash versus node failure — do not confuse them (supplementary)
+
+**Case A: API process crashes but its Pod still exists.** A worker's `kubelet` observes the container's state. Based on the Pod's restart policy, it can ask the container runtime to restart the container **within the same Pod**. This does not require the scheduler to choose a new machine every time.
+
+**Case B: The worker node disappears.** After failure detection and relevant eviction/replacement behavior, a workload controller can create a **replacement Pod**, and the scheduler can place it on a different eligible node. Storage and placement constraints may restrict recovery.
+
+**Case C: A new Pod starts but fails its readiness check.** It may be running, but should not be treated as a ready backend for normal Service traffic. **Running is not the same as Ready.**
+
+This explains why the flow diagram shows several components rather than a single 'Kubernetes restarts everything' box.
+
 ### 4.4 Scheduling: filter → score → bind (slide 27)
 
 **Independent conceptual example:** An API Pod requests 0.5 CPU and 300 MiB RAM; node A only has 200 MiB free, node B has 1 GiB, node C has a disallowed taint. Which node can run it?
@@ -441,6 +508,18 @@ Service "api" (selector: app=api)
 - **StatefulSet:** controller used for ordered/identifiable stateful Pods such as `postgres-0`.
 
 **Add-ons [slide-only details]:** a **CNI** networking plugin (course example: Flannel), **CoreDNS** for service discovery, **metrics-server** for common metrics/autoscaling support, **CSI** for storage drivers, an **Ingress controller** for HTTP routing, and external observability tools such as Prometheus/Grafana.
+
+### 4.6.1 Why a stable Service name matters — an address-book example (supplementary)
+
+Suppose three API Pods have temporary addresses **A**, **B** and **C**. The web application is configured to send requests only to address A. When A is replaced with address D, requests to A fail until the web configuration is updated.
+
+Instead, configure the frontend to call **`api.freshcart.svc.cluster.local`**. That is the stable DNS name of a Kubernetes Service in the `freshcart` namespace. The Service's backend endpoints are kept up to date with matching, ready API Pods. As A disappears and D becomes ready, the client can keep using the **same Service name**.
+
+**Analogy:** You phone a restaurant's main number, not the personal mobile number of whichever waiter happens to be on shift. Staff change; the restaurant's published number remains.
+
+**Why labels are essential:** A Service with selector `app: api` finds matching API Pods. A Pod labelled `app: web` is not a valid API backend even if it is on the same node.
+
+**Important caveat:** The Service does not repair an unhealthy API or guarantee zero downtime. Readiness, sufficient replicas, network health and rollout behavior still matter.
 
 ### 4.7 The children's-guide video — what each metaphor actually taught
 
@@ -604,65 +683,156 @@ The original transcript does **not** establish a final answer about automatic ve
 
 ## 7. Fully stated exam and classroom questions
 
+**How to work through these questions:** First identify what the user/operator declares; then identify who notices a mismatch, who makes placement decisions, and who executes the process. When the question contains a number, write the intermediate arithmetic before the final answer. The scenarios below use the lecture's FreshCart application; supplementary operational examples are explicitly labelled.
+
 ### Q1. Why is orchestration necessary if Docker already starts containers?
 
 **Given:** An application has four services, three machines, variable traffic and possible failures. **Asked:** Explain at least four responsibilities beyond `docker run`.
 
-**Answer:** Docker starts a local container; the orchestrator schedules work across nodes, reconciles desired replicas when tasks fail, exposes/discovers services and can coordinate updates, resource placement and scale. It does not mean Docker becomes unnecessary—the runtime still executes containers.
+**Step-by-step explanation:** (1) `docker run` starts a container on one host. (2) Production FreshCart has web, API, Redis and Postgres components, sometimes with multiple copies on different machines. (3) The system must recover after crashes, find suitable hosts, expose stable service addresses, control new versions and handle capacity changes. (4) These are *coordination tasks*, rather than merely starting an individual process. (5) An orchestrator coordinates them while Docker/containerd-style runtimes still execute the containers.
+
+**Example (supplementary):** When the sole API container on machine A fails, manually starting it on machine B and updating routing is an engineer's job without orchestration. With a declared replica target and healthy eligible nodes, the orchestrator can replace the missing copy and preserve discovery.
+
+**Exam answer:** Orchestration adds cross-node scheduling, desired-state reconciliation/self-healing, service discovery/routing, placement, and controlled scaling or rollouts to basic container execution.
 
 ### Q2. Desired=3 API replicas, actual=2. What happens and who does it?
 
 **Given:** Declarative spec of three replicas; one copy disappears. **Asked:** Why is this declarative and who repairs it?
 
-**Answer:** A controller observes 2 instead of 3 and initiates one replacement; scheduler picks an eligible node and worker runtime starts it. The feedback/reconciliation cycle is the distinguishing behavior. In Swarm, service-task orchestration occurs via the manager and worker agent; in K8s the Deployment/ReplicaSet controller, scheduler, kubelet and runtime perform different parts.
+**Worked answer:**
+
+1. **Desired:** 3 API copies. **Actual:** 2 copies. **Shortfall:** 3 - 2 = **1 copy**.
+2. The *declarative* part is the stored requirement 'maintain three replicas', not a one-time command 'start a third process'.
+3. In **Swarm**, the manager reconciles its service/task state, decides where a replacement task can run, and the relevant Docker Engine executes it.
+4. In **Kubernetes**, a Deployment/ReplicaSet controller maintains the requested Pod count, the scheduler selects an eligible node for a new Pod, and that node's kubelet asks the runtime to start the container.
+5. Reconciliation continues: if the replacement also fails, the system continues trying, subject to policy and available capacity.
+
+**Analogy (supplementary):** A hotel promises three staffed reception desks. If only two are staffed, the manager arranges a replacement; the target is still three regardless of who is on duty.
+
+**Watch for:** A created replica might be **not ready**. A shortage of eligible nodes can prevent the target from being reached immediately.
 
 ### Q3. Three managers; one crashes. Four managers; one crashes. Explain.
 
 **Given:** Raft majority voting. **Asked:** How many failures can each set survive and why?
 
-**Solution:** For 3, majority=2 and failures tolerated=1. For 4, majority=3 and failures tolerated=1. Both preserve quorum after one failure but lose it after two. Adding a fourth manager adds no extra failure tolerance over three.
+**Worked solution (using the section 3.4 formulas):**
+
+- **3 managers:** quorum = floor(3/2) + 1 = 1 + 1 = **2**. Tolerable failures = 3 - 2 = **1**.
+- **4 managers:** quorum = floor(4/2) + 1 = 2 + 1 = **3**. Tolerable failures = 4 - 3 = **1**.
+- **5 managers for comparison:** quorum = floor(5/2) + 1 = 2 + 1 = **3**. Tolerable failures = 5 - 3 = **2**.
+
+**Why?** Raft requires the majority of configured **managers** to agree. Two surviving managers are a majority of three but not a majority of four. Adding a fourth manager increases required votes without increasing the number of failures that can be tolerated.
+
+**Analogy (supplementary):** Think of a voting committee that can make decisions only with more than half its members present. Do not count nonvoting employees (worker nodes) as votes.
 
 ### Q4. Difference between Swarm *service* and *task*?
 
 **Given:** API service has `replicas: 3`. **Asked:** What is created?
 
-**Answer:** One **service specification** requests three copies; Swarm schedules **three tasks**, each currently associated with a running API container. Failed tasks can be replaced. Tasks are instances; service is the desired definition.
+**Worked explanation:** The **service** is the durable *instruction* 'run three copies of FreshCart API from this image with these network/port settings'. The **tasks** are the three individual scheduling assignments that fulfill the service. Each running task has a container created by Docker Engine.
+
+```text
+1 service: freshcart_api (desired replicas = 3)
+  -> task api.1 -> API container on node A
+  -> task api.2 -> API container on node B
+  -> task api.3 -> API container on node C
+```
+
+**Analogy (supplementary):** 'Operate three checkout counters' is one service-level requirement; staffing each specific counter is a separate task. Replacing the staff at counter 2 does not create a second checkout *policy*.
+
+**Exam trap:** 3 replicas does **not** mean 3 distinct services, nor does it guarantee each task is on a different node.
 
 ### Q5. A browser calls port 80 on a Swarm node with no web task. What happens?
 
 **Given:** Web service publishes port 80 in ingress routing mesh mode; another node hosts a healthy web task. **Asked:** Does it respond?
 
-**Answer:** Yes, routing mesh can receive the connection on the addressed node and forward it to the web task on a different node. **But** absent the published ingress port, reachable network or healthy task, the answer changes.
+**Trace the request:**
+
+1. Browser connects to **node A, port 80**, a published ingress port for the web service.
+2. **Node A has no web task**; this is not automatically a failure because Swarm's routing mesh can accept the connection on participating nodes.
+3. Swarm forwards the connection to an available web task on **node B**.
+4. That task handles the HTTP request, and the response reaches the browser.
+
+```text
+Browser -> node A :80 -> Swarm ingress routing mesh -> node B's web task
+```
+
+**Analogy (supplementary):** A building receptionist accepts your request on the main number even though the specialist sits in another office.
+
+**Necessary assumptions:** The service published port 80 in **ingress** mode, network/firewall connectivity works, and an eligible task is reachable. This is different from *host-mode* published ports, where the receiving node may need to run the task.
 
 ### Q6. The FreshCart web service has 2 replicas, API 3, Redis 1, Postgres 1. Count services/tasks.
 
 **Given:** Four service definitions with respective replica counts. **Asked:** Compute total desired tasks.
 
-**Solution:** 4 services, `2+3+1+1 = 7` running tasks under healthy Swarm deployment. Kubernetes equivalent: 2+3+1+1 = 7 intended Pods (the controller types differ).
+**Count carefully:**
+
+| FreshCart component | Service definitions | Desired copies |
+|---|---:|---:|
+| Web | 1 | 2 |
+| API | 1 | 3 |
+| Redis | 1 | 1 |
+| PostgreSQL | 1 | 1 |
+| **Total** | **4** | **7** |
+
+**Calculation:** 2 + 3 = 5; 5 + 1 + 1 = **7**.
+
+**Interpretation:** In a healthy Swarm deployment this means **four service specifications leading to seven running tasks**, one container per running task. In the supplied Kubernetes example it means **seven intended Pods**, using different controllers (including a StatefulSet for PostgreSQL). **Tasks/Pods are not extra services.** If a copy fails, *actual ready copies* may temporarily be fewer than seven.
 
 ### Q7. Why is Kubernetes scheduling not the same as running containers?
 
 **Given:** A new API Pod requires a worker. **Asked:** Trace components.
 
-**Answer:** API object accepted/persisted; controller creates a Pod if missing; scheduler filters/scores and binds a worker; that worker's kubelet asks its container runtime to start containers; status flows back through API server. The scheduler only makes placement decisions.
+**Component-by-component explanation:**
+
+1. `kubectl apply` requests a Deployment through the **API server**, which handles API validation and persistence.
+2. The **Deployment/ReplicaSet controllers** ensure the requested number of Pod objects exists.
+3. A newly created Pod initially has **no node**. The **scheduler** filters out unsuitable nodes (resource requests, constraints, taints) and scores eligible nodes.
+4. Scheduler **binds** the Pod to the selected node; it does **not** execute the application's process.
+5. The node's **kubelet** asks its **container runtime** to fetch/start the required containers and reports status.
+6. Readiness determines when this new Pod should serve normal Service traffic.
+
+**Analogy (supplementary):** A school timetable coordinator assigns a class to Room 12; the coordinator does not teach the class. The assigned teacher performs the lesson. Scheduler = room assignment; kubelet/runtime = execution. This is not a literal mapping of every school role.
 
 ### Q8. Why Service selectors instead of Pod IPs?
 
 **Given:** API Pod replacement may receive a new IP. **Asked:** How does frontend remain connected?
 
-**Answer:** The Service selects Pods by labels (`app: api`) and provides stable service discovery. Endpoint membership changes as eligible Pods come/go. Frontend resolves/reaches the logical API Service; its configuration need not track each Pod IP.
+**Trace the failure:** An API Pod previously had IP A and is replaced by a Pod with IP D. If the frontend hard-coded A, requests will keep going to the stale address. A Kubernetes **Service** instead exposes a stable name, such as `api.freshcart.svc.cluster.local`, and its endpoint membership follows appropriate matching/ready Pods.
+
+**Selectors solve the identity question:** `app: api` includes API-labelled Pods while excluding the web Pod labelled `app: web`.
+
+**Real-life analogy (supplementary):** Calling a hospital's central appointment number remains useful even when the doctor handling your appointment changes.
+
+**Exam answer:** Labels identify eligible backend Pods, selectors choose them, and the Service provides stable discovery/routing while Pod IPs are ephemeral. The Service does not automatically make an unhealthy backend healthy.
 
 ### Q9. Why should Postgres use a persistent volume?
 
 **Given:** Postgres holds products/orders, and a Pod may be replaced. **Asked:** What breaks without durable storage?
 
-**Answer:** Ephemeral container filesystem can disappear with replacement. A PVC and appropriate persistent backing storage preserve data across compatible Pod restart/recreation scenarios. A PVC alone does **not** guarantee disaster recovery; backup and storage failure-domain design still matter.
+**Think through a lost database container:**
+
+1. A FreshCart customer orders three items. **PostgreSQL must retain** the order after the HTTP request completes.
+2. If Postgres writes to a container's ephemeral writable layer, deleting/replacing that container can remove the data along with the container.
+3. A **PersistentVolumeClaim (PVC)** requests storage backed by a PersistentVolume. With a compatible volume and placement arrangement, a replacement PostgreSQL Pod can attach/reuse durable data.
+4. **StatefulSet** gives the database Pod a stable identity (the FreshCart slide uses `postgres-0`) and can manage stable volume claims.
+5. A PVC is **not a backup**. Disk loss, corruption, zone failure and mistaken deletion still require an appropriate backup/restore and resilience design.
+
+**Analogy (supplementary):** Replacing a cashier should not erase the store's accounting book. The database process is the cashier; persistent storage is the durable book; an independent backup is an extra copy kept for disaster recovery.
 
 ### Q10. What is the difference between API HPA (2–8) and larger EC2 VMs?
 
 **Given:** APIs see more load; an HPA min=2/max=8 is mentioned on the slide. **Asked:** Distinguish mechanisms.
 
-**Answer:** HPA changes the number of API Pods subject to defined metrics and policy; VM resizing changes the resources available on a node. Pod CPU/memory requests/limits are yet another resource dimension. The lecturer explicitly left the vertical-scaling mechanism for later verification.
+**Distinguish three separate changes:**
+
+1. **Horizontal Pod Autoscaler (HPA):** Based on configured metrics and policies, vary *the number of API Pods*, here between a stated minimum of **2** and maximum of **8**. This is *horizontal application scaling*.
+2. **Larger EC2 VM:** Increase CPU/RAM capacity of a *machine/node* (vertical infrastructure scaling). It does **not** automatically create extra API Pods.
+3. **Add more worker nodes:** Increase the number of *machines* available for scheduling (horizontal infrastructure scaling). It does **not** mean HPA will necessarily run more Pods; HPA requires its own trigger/policy.
+
+**Example (supplementary):** If 8 API Pods need 0.5 CPU each, their combined requested CPU is 4 CPU units before other workloads and overhead. If the cluster only has room for 4 Pods, the others can remain pending until sufficient eligible node capacity is available. HPA cannot create missing CPU resources by itself.
+
+**Exam point:** HPA is Pod-count autoscaling; vertical VM scaling changes node capacity; cluster node autoscaling is a separate mechanism. The transcript did not provide a completed vertical-scaling lab.
 
 ---
 
