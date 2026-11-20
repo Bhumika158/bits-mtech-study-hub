@@ -6,6 +6,8 @@ The canonical self-contained study notes are organized **by chapter**, not by sc
 
 1. **[Chapter 7 — Container Orchestration: Docker Swarm and Kubernetes](CHAPTER-07.md)** — Professor Arun Vadekkedhil's lecture of **October 11, 2026**, supported by the **44-page `CS7 - Swarm_K8s.pdf`** deck and lecture transcript. Includes FreshCart application/deployment views, Raft quorum, desired-state reconciliation, Swarm networking/placement, Kubernetes control plane and pods, student questions, and revision checks.
 
+**[Chapter 8 — Cloud Service Models: PaaS, SaaS, BaaS, FaaS and Azure](CHAPTER-08.md)** — October 18 lecture, supported by later-generation slides. Full classroom questions, five-mark PaaS answers, SaaS multi-tenancy, Azure architecture, break-even calculations and a source-coverage audit.
+
 ## How to study
 
 Read the chapter **in order**. For each question, read the full problem statement and given data, try answering first, then work through the explanation. Later lecture material on the same chapter should extend **CHAPTER-07.md** instead of creating a separate lecture note.
