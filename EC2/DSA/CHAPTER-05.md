@@ -1530,6 +1530,72 @@ Merge(arr, beg, mid, end)
 
 ## 5.21 Exam practice and source accuracy
 
+### November 21 self-test — Q26–Q40, with complete answers
+
+**Q26. In the original QuickSort exercise on PPT p.58, what are low, high, pivot and initial i?**
+
+The nine elements have indices **0 through 8**. Hence **low=0**, **high=8**, **pivot=arr[8]=13**, and **i=low−1=−1**. The loop j runs from 0 to **7**.
+
+**Q27. What is the array immediately after the first qualifying value in that exercise?**
+
+At j=0, arr[0]=19>13, so no swap. At j=1, arr[1]=7≤13, set i=0 and swap indices 0 and 1. Array becomes **[7,19,15,12,16,18,4,11,13]**.
+
+**Q28. After scanning all j, where is pivot 13 and which two regions must be recursively sorted?**
+
+After moving 7,12,4,11 into the left region, i=3. Swap arr[4] with pivot arr[8]. Result **[7,12,4,11,13,18,15,19,16]**, pivot index **pi=4**. Recurse on **[0..3]** and **[5..8]**. Final sorted output is **[4,7,11,12,13,15,16,18,19]**.
+
+**Q29. Why is a pivot's final position not necessarily the middle of the array?**
+
+Partition places pivot according to its **rank among current subarray values**, not their index midpoint. With extremely high/low pivot, one side can contain n−1 keys and the other none.
+
+**Q30. Compare QuickSort's best/balanced recurrence to its worst-case recurrence.**
+
+Balanced: **T(n)=2T(n/2)+Θ(n)=Θ(n log n)**. One-sided splits: **T(n)=T(n−1)+Θ(n)=Θ(n²)**. Partition scanning is linear in both cases, but recursion shape differs.
+
+**Q31. What repeated work does dynamic programming eliminate in Fib(5)?**
+
+Naive recursion calls Fib(3), Fib(2) and smaller subproblems more than once. Tabulation stores F0=0,F1=1,F2=1,F3=2,F4=3,F5=**5**, calculating each index once.
+
+**Q32. Difference between top-down memoization and bottom-up tabulation?**
+
+Memoization is recursive: solve a subproblem the first time encountered and **cache** its result. Tabulation fills a table from base cases in dependency order, often iteratively. Both avoid recomputing identical subproblems.
+
+**Q33. In the original 0/1 DP knapsack, what are items 3 and 4 and their total?**
+
+Item 3 is weight **5**, value **18**; item 4 is weight **6**, value **22**. Combined weight **11** matches capacity; value **40** is the optimum.
+
+**Q34. Calculate P[4,11] directly with the professor's recurrence.**
+
+Skip item 4 → P[3,11]=25. Take item 4 → P[3,11−6]+22=P[3,5]+22=18+22=**40**. So P[4,11]=max(25,40)=**40**.
+
+**Q35. Why is P[5,11] also 40 rather than 35?**
+
+With item 5 (w7,v28), taking it gives P[4,4]+28=7+28=35. Skipping it preserves P[4,11]=40. Choose the higher **40** and do not select item 5.
+
+**Q36. During DP backtracking, what means “current cell equals previous row”?**
+
+For the slide's skip-on-tie policy, if P[i,j]=P[i−1,j], the optimal table value is achievable **without item i**. Move one row up (i←i−1). Otherwise select the item, subtract its weight from j, and move up.
+
+**Q37. Why does the exact Bellman–Ford exercise need six passes?**
+
+The graph has **V=7** vertices; shortest simple paths require at most **V−1=6** edges. Standard Bellman–Ford scans every edge at most six rounds, plus one extra cycle-check scan.
+
+**Q38. What is the final shortest path from 1 to 7 in the original Bellman–Ford slide graph?**
+
+Path **1→4→3→2→5→7**, weight **5−2−2−1+3=3**. The final distance array for vertices 1..7 is **[0,1,3,5,0,4,3]**.
+
+**Q39. What is the difference between a negative edge and a negative-weight cycle?**
+
+A negative edge is allowed in Bellman–Ford; it may represent an incentive/rebate. A source-reachable **negative cycle** can be traversed repeatedly to lower path cost without bound; the final extra edge scan detects improvements that indicate one.
+
+**Q40. Which newly supplied topics were PPT-only rather than worked through in November 21's recording?**
+
+**Matrix-chain multiplication (pp.73–76)** and **Floyd–Warshall all-pairs shortest paths (pp.82–91)** are present in the expanded PPT, but not fully developed in the supplied November 21 transcript. Their examples in §§5.18–5.19 are marked **PPT references**, not as completed classroom dry runs.
+
+---
+
+
+
 **Q1. What distinguishes a feasible solution from an optimal solution?**
 
 A feasible solution satisfies all constraints. An optimal solution is feasible **and** gives the best objective value among feasible alternatives. A greedy strategy may be feasible yet suboptimal.
