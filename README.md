@@ -17,6 +17,8 @@ A private, progressively built **self-contained textbook and exam reference** ba
 - **[Chapter 7 — Container Orchestration](EC2/Cloud-Computing/CHAPTER-07.md)**: Docker Swarm, Kubernetes, Raft quorum, networking, and FreshCart deployment.
 - **[Chapter 8 — Cloud Service Models](EC2/Cloud-Computing/CHAPTER-08.md)**: PaaS, SaaS, BaaS, FaaS and Azure; lecture of October 18 with detailed worked exam problems and later-slide extensions identified.
 
+- **[Chapter 9 — VM Management, Provisioning and Migration](EC2/Cloud-Computing/CHAPTER-09.md)**: October 25 lecture, demonstrated bootstrap/golden-AMI lab, migration fundamentals, fully answered revision guide.
+
 ## How the textbook is maintained
 
 1. Read the chapter from the beginning if new to the material.
