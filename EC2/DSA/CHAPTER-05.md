@@ -716,89 +716,72 @@ The transcript supplies the following used links, weights, and updates, but **th
 
 ---
 
-## 5.9 Task scheduling — complete question, given table and dry run
+## 5.9 Task scheduling — exact PPT problem, all profits now available
 
-**[November 14 transcript pp. 13–19.]** The uploaded PDF's p.36 does **not** include the classroom scheduling table; it contains references only. The algorithm below follows the **professor's narrated steps and variable convention** but is NOT represented as verbatim missing-PPT code.
+**[LECTURE 05 and UPDATED PPT pp.38–41.]** Earlier slides did not show the two rejected tasks' profits; the **November 21 PDF resolves both**. The complete original problem is now reproduced below.
 
-### 5.9.1 Problem definition
+### Question, given data, and what to find
 
-**QUESTION:** There are tasks, each taking **one unit of time** and carrying a **deadline** and **profit**. You earn a task's profit only if it finishes **no later than its deadline**. Only one task fits in each slot. **Select a feasible set and timetable maximizing total profit.**
+**QUESTION:** Five independent tasks take **exactly one time unit each**. Every task has a *deadline* (latest legal completion slot) and a *profit* earned only if completed on time. Only one task can run per slot. **Find a feasible schedule with the maximum total profit.**
 
-A job with deadline 2 can finish in **slot 1 or 2**. Deadline is **the latest acceptable completion**, not an instruction to occupy exactly slot 2.
+**GIVEN (PPT p.38 and p.41):**
 
-**Professor's ordered algorithm as narrated:**
+| Task | Deadline | Profit |
+|---|---:|---:|
+| T1 | 2 | 100 |
+| T2 | 1 | 19 |
+| T3 | 2 | 27 |
+| T4 | 1 | 25 |
+| T5 | 3 | 15 |
+
+The maximum deadline is **3**, so create time slots 1,2,3. **Deadline 2 allows either slot 1 or slot 2**; do not confuse deadline with a fixed execution slot.
+
+### Exact PPT algorithm, preserving its steps and identifiers (p.40)
 
 ~~~text
-TaskScheduling(tasks)
+TaskScheduling(T, n)
 1. Sort all tasks in decreasing order of profit.
-2. Find maxDeadline = maximum task deadline.
-3. Create schedule[1..maxDeadline], all slots EMPTY.
-4. Set totalProfit = 0.
-5. For each task Ti in sorted order:
-       for j = min(Ti.deadline, maxDeadline) DOWN TO 1:
-           if schedule[j] is EMPTY:
-               schedule[j] = Ti
-               totalProfit = totalProfit + Ti.profit
-               break
-6. Return schedule[], totalProfit.
+2. Find the maximum deadline (maxDeadline).
+3. Create an array Schedule[1...maxDeadline].
+   Initialize all slots as EMPTY.
+4. Initialize totalProfit = 0.
+5. For each task T[i] in sorted order:
+       For j = min(T[i].deadline, maxDeadline) down to 1:
+           If Schedule[j] is EMPTY:
+               Schedule[j] = T[i]
+               totalProfit = totalProfit + T[i].profit
+               Break
+6. Display Schedule.
+7. Display totalProfit.
+End Algorithm
 ~~~
 
-**Why latest free slot first?** It preserves early slots for urgent jobs. Under the classical common-release, one-unit, positive-profit model this greedy approach is optimal. It does not automatically solve scheduling with arbitrary durations, dependencies or differing start times.
+**Line-by-line:** Step 1 ranks profitable jobs. Steps 2–3 allocate the timeline. Step 5 tries the **latest still-empty slot at or before each deadline**, so it preserves earlier slots for urgent jobs. If none exists, the task is skipped; its profit is not counted.
 
-### 5.9.2 Professor's exact known task data and full question
+### Complete classroom dry run
 
-**GIVEN (only transcript-confirmed entries):**
+**Sorted profit order:** **T1(100), T3(27), T4(25), T2(19), T5(15)**.
 
-| Task | Deadline | Profit | Note |
-|---|---:|---:|---|
-| T1 | 2 | **100** | Explicit |
-| T2 | 1 | **not recoverable from this PDF/transcript** | Explicit deadline and rank |
-| T3 | 2 | **27** | Explicit |
-| T4 | 1 | **not recoverable from this PDF/transcript** | Explicit deadline and rank |
-| T5 | 3 | **15** | Explicit |
-
-**Sorted-by-profit order explicitly narrated:** T1, T3, T4, T2, T5. **Maximum deadline=3**, so there are exactly **3 slots**. The unknown individual profits for T2 and T4 are **not invented**. The professor's final result can still be traced exactly.
-
-**ASK:** Assign each candidate in that profit order to its *latest free legal slot*, show attempted slots and cumulative profit. Return schedule and total profit.
-
-**Initialize:** Slots 1,2,3 all empty. Think 9–10, 10–11, 11–12 for the three possible slots.
-
-1. **T1** (deadline 2): check slot **2**, free → put T1 there; profit **100**.
-2. **T3** (deadline 2): slot 2 occupied by T1; check slot **1**, free → put T3 there; total **100+27=127**.
-3. **T4** (deadline 1): only slot 1 is legal, already taken → **reject**.
-4. **T2** (deadline 1): only slot 1 legal, taken → **reject**.
-5. **T5** (deadline 3): slot 3 free → put T5 there; total **127+15=142**.
-
-| Iteration | Task | Checked slots | Decision | Timetable [slot1,slot2,slot3] | Total |
+| Step | Task | Slot attempts | Decision | Schedule [slot1,slot2,slot3] | Profit |
 |---|---|---|---|---|---:|
-| 0 | — | — | Empty | [—,—,—] | 0 |
-| 1 | T1 | 2 | Select | [—,T1,—] | 100 |
-| 2 | T3 | 2 busy → 1 free | Select | [T3,T1,—] | 127 |
-| 3 | T4 | 1 busy | Skip | [T3,T1,—] | 127 |
-| 4 | T2 | 1 busy | Skip | [T3,T1,—] | 127 |
-| 5 | T5 | 3 free | Select | **[T3,T1,T5]** | **142** |
+| Initial | — | — | All empty | [—,—,—] | 0 |
+| 1 | T1 (deadline 2) | Slot 2 empty | Put T1 in slot 2 | [—,T1,—] | 100 |
+| 2 | T3 (deadline 2) | Slot 2 occupied → slot 1 empty | Put T3 in slot 1 | [T3,T1,—] | 127 |
+| 3 | T4 (deadline 1) | Slot 1 occupied | Skip T4 | [T3,T1,—] | 127 |
+| 4 | T2 (deadline 1) | Slot 1 occupied | Skip T2 | [T3,T1,—] | 127 |
+| 5 | T5 (deadline 3) | Slot 3 empty | Put T5 in slot 3 | **[T3,T1,T5]** | **142** |
 
-**FINAL ANSWER:** Slot1=T3, slot2=T1, slot3=T5. **Maximum profit from the professor's sequence = 142**.
+**FINAL ANSWER:** Execute **T3 → T1 → T5** in slots **1 → 2 → 3**. Total profit **27+100+15=142**. The professor's exact input/output appears on pp.38 and 41.
 
-**Verify deadlines:** T3 finishes in slot1≤deadline2, T1 in slot2≤deadline2, T5 in slot3≤deadline3. No slot contains multiple jobs.
+**Verification:** T3 finishes in slot 1≤2, T1 finishes in slot 2≤2, T5 finishes in slot 3≤3. At most one job runs per slot. T2/T4 cannot use slot1, and displacing higher-profit T3 would reduce the objective. Profits **19 and 25** are now verified; they must no longer be described as missing.
 
-**Important question raised in class:** *Why can T3 be selected when slot2 is already occupied?* Because a task can finish *earlier than deadline2*—slot1 works.
+### One complete additional question for independent revision
 
-### 5.9.3 Fully specified extra practice: no unseen table required
+**[SUPPLEMENTARY, not the professor's dataset.]** J1=(d2,p80), J2=(d1,p35), J3=(d2,p60), J4=(d3,p30). **Ask:** Schedule three unit slots by descending profit, latest-free-slot first.
 
-**QUESTION [SUPPLEMENTARY]:** Schedule J1(deadline2,profit80), J2(deadline1,profit35), J3(deadline2,profit60), J4(deadline3,profit30), with unit-duration jobs and three slots. Show final schedule and profit.
+**Answer:** Profit order J1,J3,J2,J4. Put J1 at 2, J3 at 1, reject J2 because 1 is occupied, put J4 at 3. Final **[J3,J1,J4]**, total **60+80+30=170**. All three selected jobs finish by their deadlines.
 
-**Solution:** Sort by profit J1(80),J3(60),J2(35),J4(30).
-- J1 → latest legal free slot **2**.
-- J3 → slot2 taken; use **1**.
-- J2 → deadline1 but slot1 taken, so skip.
-- J4 → latest legal free slot **3**.
-
-**FINAL:** [J3,J1,J4] in slots [1,2,3], profit **60+80+30=170**. Verify completion slots are within deadlines. A feasible alternative replacing J3 with J2 yields at most 80+35+30=145.
-
-### 5.9.4 Performance and exam traps
-
-Sorting O(n log n); naive backward slot checking O(nD), where D is maximum deadline; schedule array O(D). **Exam trap:** sorted-by-profit selection sequence is NOT the chronological execution sequence. Another trap: you count profit only if a task is actually assigned to a free slot.
+**Complexity:** Sort O(n log n); naive backward slot search O(nD) for maximum deadline D; extra O(D) slot array.
 
 ---
 
