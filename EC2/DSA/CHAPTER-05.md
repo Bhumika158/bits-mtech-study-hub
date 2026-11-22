@@ -817,7 +817,7 @@ Take an array of eight keys and split it into halves of four, then halves of two
 
 ## 5.11 Recursive integer multiplication — correct the terminology
 
-**[LECTURE 05, pp. 20–21; PDF p.39 is only a topic/reference page]**
+**[LECTURE 05; UPDATED PPT pp.48–51 gives the exact problem, IntegerMultiply pseudocode, a C implementation, and a Karatsuba improvement note.]**
 
 The lecturer sometimes calls the example "integer factorization," but his described task is to **multiply two integers**, *not* find the prime factors of an integer. We label it **recursive integer multiplication**, preserving the actual mathematical task.
 
@@ -861,7 +861,7 @@ MULTIPLY_CLASSICAL(x,y,n):
     return p*10^n + (q+r)*10^half + t
 ~~~
 
-Here n is assumed even (pad to an appropriate power of two for straightforward recursive splitting). Digits and carries are handled by arithmetic; leading zero padding does not change numerical values. This is **independently completed pseudocode** consistent with the lecturer's four-subproduct explanation.
+Here n is assumed even (pad to an appropriate power of two for straightforward recursive splitting). Digits and carries are handled by arithmetic; leading zero padding does not change numerical values. This is **independently completed pseudocode** consistent with the lecturer's four-subproduct explanation. The **exact PPT p.49 algorithm**, using IntegerMultiply(X,Y,n), P1–P4, and powers of ten, is reproduced in the PPT reference immediately below.
 
 ### Detailed recursion walkthrough — what MULTIPLY actually calls
 
@@ -901,7 +901,7 @@ MULTIPLY(1234,5678)       # 4 digits, split into two 2-digit halves
 
 ## 5.12 Merge sort — complete algorithm and trace (November 14)
 
-**[LECTURE 05 pp. 21–30; PDF p.40 only gives a heading/reference list]**
+**[LECTURE 05; UPDATED PPT pp.52–56 now includes the original diagram, both algorithms, recurrence, and comparison table.]**
 
 ### 5.12.1 The precise question
 
@@ -1024,7 +1024,7 @@ MERGE(A,begin,mid,end):
 - Temporary left/right arrays together can hold O(n) elements → **O(n)** extra array space; recursion stack O(log n) in a balanced split.
 - **Stable** if ties take the element from the left half first (L[i]<=R[j]), preserving the relative order of equal keys.
 - Useful for large/external sorting and parallel processing, with implementation-specific trade-offs; requires extra memory.
-- The professor's detailed eight-item written exercise refers to **slide 52**, but the uploaded Chapter 5 PDF ends at **47 pages**. The full eight-item slide is not here, so we use his complete five-element narrated example without guessing the missing figure.
+- **Updated source correction:** The new PDF extends to 95 pages; PPT p.53 contains a full seven-number merge tree and p.54 the original MERGE_SORT and Merge procedures. A separately created eight-number exercise below remains explicitly supplementary.
 
 **Exam questions:** What is the base case? Why is merge O(n)? What if L finishes before R? Why does L[i]<=R[j] matter for stability? Derive T(n)=2T(n/2)+Θ(n) and explain n log n in words.
 
@@ -1461,6 +1461,82 @@ for k = 1 to |V|:
 
 ---
 
+## 5.20 Updated PPT algorithm cross-reference — exact source slides restored
+
+### IntegerMultiply — PPT p.49
+
+**Input:** X=1234, Y=5678, n=4. **ASK:** Find the product by four half-size subproducts, as solved in §5.11. Below is the **slide's exact variable naming and numbered step sequence** in readable text.
+
+~~~text
+Algorithm IntegerMultiply(X, Y, n)
+1. If n == 1:
+       Return X * Y
+2. Divide X and Y into two halves:
+       X = A * 10^(n/2) + B
+       Y = C * 10^(n/2) + D
+3. Recursively calculate:
+       P1 = IntegerMultiply(A, C, n/2)
+       P2 = IntegerMultiply(A, D, n/2)
+       P3 = IntegerMultiply(B, C, n/2)
+       P4 = IntegerMultiply(B, D, n/2)
+4. Calculate final product:
+       Result = (P1 * 10^n) + ((P2+P3) * 10^(n/2)) + P4
+5. Return Result.
+End Algorithm
+~~~
+
+**Result check:** P1=672, P2=936, P3=1904, P4=2652; result **7,006,652**. The PPT p.50 also includes a C implementation and p.51 discusses **Karatsuba's three-multiplication improvement**: T(n)=3T(n/2)+O(n), or approximately O(n^1.585). This **is different from** the four-multiplication algorithm above, which takes O(n²) digit operations.
+
+**Source-vs-code detail:** The professor's C sample determines each recursive digit length via countDigits, whereas the high-level p.49 recurrence simply passes n/2. Keep these as two related implementations, not one line-for-line C translation.
+
+### Merge sort — exact PPT p.54 algorithm with its original variables
+
+~~~text
+MERGE_SORT(arr, beg, end)
+if beg < end then
+    mid = floor((beg + end) / 2)
+    MERGE_SORT(arr, beg, mid)
+    MERGE_SORT(arr, mid + 1, end)
+    MERGE(arr, beg, mid, end)
+END MERGE_SORT
+
+Merge(arr, beg, mid, end)
+    n1 = mid - beg + 1
+    n2 = end - mid
+    LeftArray  = copy arr[beg..mid]
+    RightArray = copy arr[mid+1..end]
+    i = 0; j = 0; k = beg
+    while i < n1 and j < n2:
+        if LeftArray[i] <= RightArray[j]:
+            arr[k] = LeftArray[i]; i++
+        else:
+            arr[k] = RightArray[j]; j++
+        k++
+    while i < n1:
+        arr[k] = LeftArray[i]; i++; k++
+    while j < n2:
+        arr[k] = RightArray[j]; j++; k++
+~~~
+
+**Faithfulness note:** The slide's copy loops are printed with endpoints such as “for i=0 to n1”, which could copy **one element too many** if interpreted inclusively. The implementation above uses the same **beg, mid, end, n1, n2, LeftArray, RightArray, i, j, k** variables, but expresses copies as correct half-open/inclusive array slices for executable safety. The recursion, compare and leftover-copy order matches the PPT.
+
+### Slide p.53's full graphical example — a new exact question
+
+**QUESTION [PPT p.53]:** Merge-sort **[38,27,43,3,9,82,10]**, splitting to singletons, then merging in sorted order.
+
+**Given the original PPT diagram**, the left group is [38,27,43,3], the right group [9,82,10]. Its combining levels are:
+
+- [38] and [27] → **[27,38]**.
+- [43] and [3] → **[3,43]**.
+- Merge those two left results → **[3,27,38,43]**.
+- [9] and [82] → **[9,82]**; [10] stays a singleton.
+- Merge right results → **[9,10,82]**.
+- Final merge [3,27,38,43] and [9,10,82] → **[3,9,10,27,38,43,82]**.
+
+**Final answer:** **[3,9,10,27,38,43,82]**. This seven-item question is directly grounded in the updated PPT; the separate eight-item exercise in §5.12 remains an explicitly supplementary practice problem.
+
+---
+
 ## 5.14 Exam practice and source accuracy
 
 **Q1. What distinguishes a feasible solution from an optimal solution?**
@@ -1565,19 +1641,21 @@ Copy the remaining **two right values in their original order** into the output.
 
 With the Lomuto scheme, array becomes **[1,5,8,9,10,7]**, pivot 5 is fixed at index 1. Recursively sort the right partition. This is a supplementary full trace; the professor only briefly introduced quicksort in this lecture.
 
-### Coverage and correction ledger
+### Updated coverage and corrections (November 21 source refresh)
 
-| Content | Verified source | Study status |
+| Topic | PPT/source | Status |
 |---|---|---|
-| Optimization, greedy criteria, fractional knapsack, 0/1 examples | Oct 31 recording, PDF pp. 7–26 | **Covered**, includes all original numerical examples |
-| Original MST Kruskal and Prim | Oct 31 recording, PDF pp. 27–31 | **Covered**, Graph 1 verified (nine edges) |
-| Dijkstra shortest paths | Nov 14 recording, PDF pp. 32–35 | **Covered**, separates slide graph and classroom graph |
-| Task scheduling | Nov 14 recording; PDF p.36 lacks data | **Covered**, transcript-based exact task placement; unknown T2/T4 profits not fabricated |
-| Divide and conquer, integer multiplication | Nov 14 recording; PDF pp. 37–39 mainly references | **Covered**, supplemented with full verified worked multiplication |
-| Merge sort | Nov 14 recording; PDF p.40 references only | **Covered**, step-by-step index recursion, pointers and complexity |
-| QuickSort | Nov 14 recording; PDF p.41 references only | **Introduced only**, full algorithm/dry run marked supplementary; continues next lecture |
-| Dynamic programming, matrix-chain, all-pairs and DP 0/1 knapsack | PDF pp. 42–46 headings/reference lists | **Not taught in supplied recordings**; deferred |
+| Greedy, knapsack, Kruskal/Prim and Dijkstra | PPT pp.7–37, earlier lectures | Covered; original problem values and algorithm order |
+| Deadline task scheduling | PPT pp.38–41; Nov 14 | **Full original data now available**, including T2=19, T4=25 |
+| Divide and conquer + integer multiplication | PPT pp.43–51; Nov 14 | Covered; original PPT code and Karatsuba note |
+| Merge sort | PPT pp.52–56; Nov 14 | Covered; full seven-item slide example, exact algorithm and separate supplementary practice |
+| QuickSort | PPT pp.57–64; Nov 21 | **Completed nine-item classroom partition**, three pivot-selection variants, performance |
+| Dynamic programming & Fibonacci | PPT pp.65–72; Nov 21 | Covered with recurrence and stored table |
+| 0/1 knapsack DP | PPT pp.92–94; Nov 21 | **Covered**, five-item complete DP table and backtracking, optimum 40 |
+| Bellman–Ford | PPT pp.77–81; Nov 21 | **Covered**, all six edge-relaxation passes and negative-cycle check |
+| Matrix-chain product | PPT pp.73–76 | **PPT-only reference**: not established as orally demonstrated this class |
+| Floyd–Warshall | PPT pp.82–91 | **PPT-only reference**: not established as orally demonstrated this class |
 
-**Known source issues:** PDF p.13 incorrectly identifies a 160-value 0/1 answer as optimal (240 is achievable); PDF p.17 contradicts its own “increasing weight” criterion by writing “decreasing” in one pseudocode line; PDF p.31 says Graph 1 has 8 edges though it has 9; PDF p.32 highlights a 16-cost route as shortest while listing a 10-cost route. These are documented in their own worked examples rather than silently corrected.
+**Source issues to recognize rather than memorize:** PPT p.13 calls a 160-value 0/1 selection optimal although value 240 is achievable; p.17 contradicts itself on increasing/decreasing weight; p.31 calls a nine-edge graph eight edges; p.32 labels a 16-cost route shortest despite showing a 10-cost route; p.60's first-pivot QuickSort code is not a correct general implementation; p.69 Fibonacci tabulation has inconsistent control flow; p.75 contains an inconsistent matrix dimension term.
 
-**What to study next:** Finish the new complete Chapter 5 content **in section order (5.1 through 5.14)**; attempt all 25 review questions, and wait for the next lecture before treating QuickSort or Dynamic Programming as completely taught. Original slides and recordings remain the source of truth, while this book reports any identified inconsistencies explicitly.
+**What to study next:** First revise §5.13 and §§5.15–5.17 (the November 21 lecture). Then use §§5.18–5.20 for separate PPT reference problems. Every original question has supplied inputs, algorithms, step-by-step answers and verification. Next lecture material should append to this same master chapter file.
