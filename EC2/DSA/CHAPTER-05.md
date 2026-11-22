@@ -4,13 +4,14 @@
 
 ## Sources and boundaries — read before the examples
 
-- **[SOURCE: SLIDE]** Uploaded **Chapter 5: Algorithm Design Techniques** PDF, **47 pages**, generated **13 November 2026**. Numbers and original question data are verified from the actual slide images when they appear in this guide. Source references such as "slide 18" mean **PDF page number**.
+- **[SOURCE: SLIDE]** Uploaded **Chapter 5: Algorithm Design Techniques** PDF, **95 pages**, generated **21 November 2026**. Numbers and original question data are verified from the actual slide images when they appear in this guide. Source references such as "slide 18" mean **PDF page number**.
 - **[SOURCE: LECTURE 04]** **31 October 2026** recording (1h 55m 32s): greedy, 0/1 and fractional knapsack, MST, Kruskal and Prim.
 - **[SOURCE: LECTURE 05]** **14 November 2026** recording (2h 1m 31s): Dijkstra, task scheduling, divide-and-conquer, recursive integer multiplication, merge sort, and an **introductory quicksort walkthrough**. The professor says the quicksort discussion continues next lecture.
-- **[SOURCE LIMITATION]** The uploaded Chapter 5 PDF covers **47 pages**, and **pages 36, 38–46 contain reference-book lists rather than the detailed pseudocode/figures** for task scheduling, integer multiplication, merge sort, quicksort and dynamic programming. In the November 14 recording the instructor refers to **slide 52**, which is **not in this uploaded PDF**. The corresponding explanations here are therefore *transcript-grounded plus explicitly labeled independently completed illustrations*, not verbatim reproductions of missing slides.
+- **[UPDATED SOURCE]** The newly supplied **95-page November 21 PDF** now includes the missing task scheduling, multiplication, merge sort, QuickSort, matrix-chain, Bellman–Ford and 0/1 knapsack algorithms. Earlier source gaps have been resolved where exact slides are now available. Some slide pseudocode contains inconsistencies; those are marked rather than copied as working code.
 - **[ADDITIONAL EXPLANATION]** Proofs, code variants, exhaustive-optimum checks and some full worked examples are added to make this guide self-contained; these are distinguished from lecturer-provided datasets.
-- **[DEFERRED]** Dynamic programming, matrix-chain multiplication, all-pairs shortest paths and DP 0/1 knapsack appear only as **outline/headings** on slides 3 and 42–46. The available lectures do not develop them yet. **Quicksort is introduced, not fully completed**, and will be revisited.
+- **[LATEST LECTURE — November 21]** QuickSort with its full nine-element in-class partition dry run, dynamic programming via Fibonacci and 0/1 knapsack, and Bellman–Ford. The refreshed PPT also introduces matrix-chain and Floyd–Warshall as slide-supported study material, but those were **not explained in depth in the November 21 transcript**.
 
+- **[SOURCE: LECTURE 06]** **21 November 2026** recording (1h 55m 1s): QuickSort last-pivot trace, DP Fibonacci, 0/1 knapsack table and backtracking, Bellman–Ford edge relaxation and negative-cycle checking. The PPT adds more algorithms than the transcript covers; their teaching status is individually marked.
 ## Chapter map (teach in source order)
 
 1. [Optimization and the three paradigms](#51-optimization-and-algorithm-design)
@@ -1046,51 +1047,84 @@ MERGE(A,begin,mid,end):
 
 ---
 
-## 5.13 QuickSort — introduction only, continue next lecture
+## 5.13 QuickSort — November 21 full classroom problem and exact PPT partition
 
-**[LECTURE 05 pp. 30–32; PDF p.41 is a topic heading/reference list]**
+**[LECTURE 06, transcript pp. 1–10; UPDATED PPT pp. 57–64]** This section supersedes the earlier “introduction only” claim. The professor now completes a nine-value, last-element-pivot partition trace in class, explains recursive ranges, and analyzes balanced and unbalanced partitions.
 
-The professor explicitly says he has **only introduced** quicksort and will revisit it in the following lecture. The conceptual notes here are complete enough for an introductory revision, but we do **not** claim the class finished all partition examples.
+### 5.13.1 Complete original question and source diagram
 
-### 5.13.1 Start with the question
+**GIVEN (PPT p.58 and spoken in class):** Nine numbers with **zero-based indices**:
 
-**GIVEN [ADDITIONAL EXPLANATION — small independent dataset]:** A=[10,7,8,9,1,5], indices 0..5.
+| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| arr | 19 | 7 | 15 | 12 | 16 | 18 | 4 | 11 | 13 |
 
-**ASK:** Sort ascending using QuickSort with **last element as pivot** and **Lomuto partition**, as described in the lecture. Explain the first partition and complexity cases.
+**ASK:** Apply the professor's **last-element pivot** partition algorithm to the entire array, displaying changes in i and j, then identify the final position of pivot 13, the two recursive subarray index ranges, and the completely sorted output.
 
-**What partition guarantees:** After a correct partition, the pivot is in its final sorted index; all keys to its left are <=pivot (for the comparison rule below), and all to the right are >pivot. Each side is then quicksorted recursively.
+**What partition means:** All values at indices smaller than the final pivot index are less than or equal to pivot, all values after are greater; the two partitions are **not yet required to be internally sorted**. Unlike merge sort, the pivot may end up *anywhere*, not necessarily in the middle.
+
+### 5.13.2 PPT p.59 algorithm — same identifiers and operation order
 
 ~~~text
-QUICKSORT(A,low,high):
-    if low >= high: return
-    p = PARTITION(A,low,high)
-    QUICKSORT(A,low,p-1)
-    QUICKSORT(A,p+1,high)
+partition(arr, low, high) {
+    pivot <- arr[high]
+    i <- low - 1
+    for j = low to high - 1 do
+        if arr[j] <= pivot then
+            i <- i + 1
+            swap(arr[i], arr[j])
+    swap(arr[i + 1], arr[high])
+    return i + 1
+}
 
-PARTITION(A,low,high):               # Lomuto scheme
-    pivot = A[high]
-    i = low-1
-    for j from low to high-1:
-        if A[j] <= pivot:
-            i += 1
-            swap A[i],A[j]
-    swap A[i+1],A[high]
-    return i+1
+QuickSort(arr, low, high) {
+    if low < high then
+        pi <- partition(arr, low, high)
+        QuickSort(arr, low, pi - 1)
+        QuickSort(arr, pi + 1, high)
+}
 ~~~
 
-**First partition trace on A=[10,7,8,9,1,5]:**
-1. Pivot=**5**, i=-1, j=0..4.
-2. 10,7,8,9 are all >5; they stay in the greater-than region.
-3. 1<=5: increment i to 0 and swap A[0] (10) with A[4] (1), producing [1,7,8,9,10,5].
-4. Put the pivot into index i+1=1 by swapping A[1] (7) with A[5] (5): **[1,5,8,9,10,7]**.
-5. Pivot 5 is now in its final correct sorted position, index 1. Quicksort the right part [8,9,10,7]; left part [1] is already done.
-6. Final fully sorted output after all recursive partitions: **[1,5,7,8,9,10]**.
+**This reproduces the actual slide's last-pivot algorithm**, with arrow notation transliterated into plain text. The variables low, high, pivot, i, j and pi are unchanged.
 
-**Why average Θ(n log n) but worst Θ(n²)?** Partition scans Θ(n) elements. If partitions are roughly balanced, recurrence T(n)=2T(n/2)+Θ(n) gives Θ(n log n). If one side repeatedly has n−1 items and the other 0, recurrence T(n)=T(n−1)+Θ(n) sums to Θ(n²). The latter is **not** a direct application of the balanced Master Theorem, despite loose language in the lecture.
+**Read it correctly:** low=0, high=8, pivot=arr[8]=13, i=low−1=−1. The loop checks only **j=0..7**, not pivot index 8. Every time arr[j]<=13, increment i and move that element into the <=13 region. Once all j are checked, swap the pivot with arr[i+1] and return its final index.
 
-**Space:** In-place partitioning uses O(1) extra array cells, but recursive stack adds expected O(log n) on balanced partitions, O(n) in worst-case naive recursion. In general quicksort is **not stable**. Pivot strategies include first, last and random; their distribution of partitions affects performance.
+### 5.13.3 Professor's step-by-step partition — complete table
 
-**Teaching boundary:** These are validated implementation details and an independently constructed dry run of the stated partition approach. Exact slide 52 and the lecturer's incomplete quicksort figure are **not available in this upload**. Continue this subsection when the next recording arrives.
+| j | Value tested | Condition <=13? | i after step | Array after step |
+|---|---:|---|---:|---|
+| Start | — | — | -1 | [19,7,15,12,16,18,4,11,13] |
+| 0 | 19 | No | -1 | [19,7,15,12,16,18,4,11,13] |
+| 1 | 7 | Yes; swap arr[0],arr[1] | 0 | [7,19,15,12,16,18,4,11,13] |
+| 2 | 15 | No | 0 | [7,19,15,12,16,18,4,11,13] |
+| 3 | 12 | Yes; swap arr[1],arr[3] | 1 | [7,12,15,19,16,18,4,11,13] |
+| 4 | 16 | No | 1 | [7,12,15,19,16,18,4,11,13] |
+| 5 | 18 | No | 1 | [7,12,15,19,16,18,4,11,13] |
+| 6 | 4 | Yes; swap arr[2],arr[6] | 2 | [7,12,4,19,16,18,15,11,13] |
+| 7 | 11 | Yes; swap arr[3],arr[7] | 3 | [7,12,4,11,16,18,15,19,13] |
+| Final swap | Pivot=13 | swap arr[4],arr[8] | 3 | **[7,12,4,11,13,18,15,19,16]** |
+
+**FINAL PARTITION ANSWER:** pi=i+1=**4**. The pivot 13 now sits at index 4. The left portion at **[0..3]** is [7,12,4,11], all <13. The right portion at **[5..8]** is [18,15,19,16], all >13. **Neither portion is sorted yet.**
+
+**Next recursive calls, exactly as PPT:** QuickSort(arr,0,3) and QuickSort(arr,5,8). Each independently partitions again, until low>=high.
+
+**Final sorted answer:** **[4,7,11,12,13,15,16,18,19]**.
+
+**Verification:** All nine keys preserved exactly once; all four values before index 4 are <=13 and all four after are >13. The original input from p.58 and spoken partition from transcript pp.4–7 are consistent with this trace.
+
+### 5.13.4 Other pivot strategies from PPT, with a source-code warning
+
+- **PPT p.59, last element:** use code above. This is the strategy actually dry-run in the November 21 recording.
+- **PPT p.60, first element:** the slide writes pivot=arr[low], i=low+1 and, on each <= comparison, increments i **before** swapping arr[i] and arr[j], then swaps arr[low] with arr[i−1]. **As printed, this can access out-of-range indices or partition incorrectly; it is not a validated runnable algorithm.** Do not silently substitute its pseudocode for the working last-pivot procedure. A corrected first-pivot variant needs a separately specified invariant and test cases.
+- **PPT p.61, random pivot:** choose randomIndex in [low,high], swap that element to arr[high], then execute the **same last-pivot partition**. Randomization changes pivot selection, not the rest of the algorithm.
+
+### 5.13.5 Time complexity: why partition balance matters
+
+For each partition, scanning j takes **Theta(n)**. If each pivot produces two roughly equal regions: **T(n)=2T(n/2)+Theta(n)=Theta(n log n)**. If every pivot is an extreme and produces one n−1 region: **T(n)=T(n−1)+Theta(n)=Theta(n²)**. The latter is **not** the standard balanced Master-Theorem case; it follows from summing n+(n−1)+...+1.
+
+PPT pp.62–64 cover these two cases and list advantages (*in-place*, parallelizable partition subproblems) and disadvantages (*not stable*, pivot-dependent performance). The partition uses O(1) extra array space but recursive call stack space remains O(log n) on balanced inputs and can reach O(n) in the worst case.
+
+**Quick exam checks:** Why start i at −1? Why does j stop at high−1? Does “pivot in correct place” mean the whole array is sorted? Why is pi=4 not necessarily the midpoint for arbitrary input? What are the two exact recursive index ranges?
 
 ---
 
