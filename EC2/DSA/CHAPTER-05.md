@@ -1128,6 +1128,203 @@ PPT pp.62–64 cover these two cases and list advantages (*in-place*, paralleliz
 
 ---
 
+## 5.15 Dynamic programming — taught November 21 (PPT pp.65–72)
+
+**[LECTURE 06, transcript pp.10–14; PPT pp.65–72.]** This is a NEW lecture topic, not merely a later heading. The professor explains overlapping subproblems using Fibonacci before introducing the 0/1 knapsack table.
+
+### 5.15.1 First understand the ask: why calculate a result more than once?
+
+**QUESTION:** Compute **Fib(5)** where Fib(0)=0, Fib(1)=1 and Fib(n)=Fib(n−1)+Fib(n−2). Show the repeated work of ordinary recursion and how a stored table prevents it.
+
+**PPT p.68 initial recursive algorithm:**
+
+~~~c
+int fib(int n) {
+    if (n <= 1) return n;
+    else return fib(n-2) + fib(n-1);
+}
+~~~
+
+**Trace as a call hierarchy (same overlapping-subproblem idea as PPT p.68):**
+
+~~~text
+Fib(5) = Fib(4) + Fib(3)
+        Fib(4) = Fib(3) + Fib(2)
+                 Fib(3) = Fib(2) + Fib(1)
+                 Fib(2) = Fib(1) + Fib(0)
+        Fib(3) = Fib(2) + Fib(1)   <-- recomputed
+                 Fib(2) = Fib(1) + Fib(0) <-- recomputed
+~~~
+
+With no caching, Fib(3), Fib(2) and Fib(1) are solved repeatedly. **The overlapping subproblems are identical Fibonacci indices.** For this example: F0=0, F1=1, F2=1, F3=2, F4=3, F5=**5**.
+
+### 5.15.2 Memoization versus tabulation
+
+- **Memoization (top-down):** Keep recursion, but before calculating Fib(n) check whether it is already saved; if saved, return its stored answer.
+- **Tabulation (bottom-up):** Initialize F[0] and F[1], then fill F[2],F[3]...F[n] once in increasing order. Each entry uses the prior two computed values.
+
+**PPT p.69 displays an array-based loop inside a function named fib; the indentation/base-case arrangement is inconsistent as printed.** This is a *corrected executable version of that slide's intended bottom-up algorithm*, not a verbatim transcription:
+
+~~~c
+int fib_tabulation(int n) {
+    if (n <= 1) return n;
+    int F[n+1];
+    F[0] = 0;
+    F[1] = 1;
+    for (int i = 2; i <= n; i++)
+        F[i] = F[i-2] + F[i-1];
+    return F[n];
+}
+~~~
+
+**Tabulation question and worked table:**
+
+| i | Formula | F[i] |
+|---|---|---:|
+| 0 | base case | 0 |
+| 1 | base case | 1 |
+| 2 | F[0]+F[1] | 1 |
+| 3 | F[1]+F[2] | 2 |
+| 4 | F[2]+F[3] | 3 |
+| 5 | F[3]+F[4] | **5** |
+
+**Final answer: Fib(5)=5.** This table uses **O(n)** time and O(n) saved entries, versus exponential repeated work in naive recursion. Constant-space computation is possible with only two previous values but was not the focus of this slide.
+
+**Compare the paradigms from the professor's discussion (PPT pp.71–72):** Greedy commits to a locally selected choice; classical divide-and-conquer splits into smaller largely independent recursive problems and combines; DP explicitly **reuses previously solved overlapping subproblems**. **Important precision beyond the slide:** DP is not necessarily always globally optimal merely because it uses a table; optimality still depends on defining a correct recurrence, constraints, and base cases. Memoization is top-down while tabulation is bottom-up, so DP is not exclusively bottom-up.
+
+---
+
+## 5.16 Dynamic programming — 0/1 Knapsack with the exact PPT table
+
+**[LECTURE 06 transcript pp.14–23; PPT pp.92–94.]** The professor spends significant class time constructing the table and recovering which items were chosen. **Do not confuse this 0/1 DP example with the earlier GREEDY knapsack examples in §5.3.**
+
+### 5.16.1 The full original question: nothing hidden in a slide
+
+**GIVEN (PPT p.93):** Five indivisible items with **value** v=[1,6,18,22,28], **weight** w=[1,2,5,6,7], knapsack maximum capacity **W=11**.
+
+| Item number i | 1 | 2 | 3 | 4 | 5 |
+|---|---:|---:|---:|---:|---:|
+| Weight w[i] | 1 | 2 | 5 | 6 | 7 |
+| Value v[i] | 1 | 6 | 18 | 22 | 28 |
+
+**ASK:** Select zero or one of each item to maximize **total value**, subject to **total weight<=11**. Construct the **entire DP table**, compute P[5,11], and **backtrack** to recover the chosen item numbers. The bag **need not be exactly full**: remaining unused weight is legal if total value is highest.
+
+**State meaning:** P[i,j] = *highest achievable value using only the first i items, with capacity at most j*. Rows represent allowed item prefixes 0..5; columns represent all capacities 0..11, not a requirement to fill every capacity.
+
+### 5.16.2 Recurrence — why there are always two choices
+
+**[PPT p.93; preserves the original P[i,j], i, j and w[i] / v[i] notation.]**
+
+~~~text
+P[0,j] = 0 for j = 0..W
+P[i,0] = 0 for i = 0..n
+
+if w[i] > j:
+    P[i,j] = P[i-1,j]                     # item too heavy, MUST skip
+else:
+    P[i,j] = max(
+       P[i-1,j],                          # SKIP item i
+       P[i-1,j-w[i]] + v[i]              # TAKE item i once
+    )
+~~~
+
+**Why previous row in both choices?** Once item i is considered, it cannot be taken again. The *take* option uses P[i−1,remaining capacity] so only earlier items can fill the remaining space. Using P[i,j−w[i]] instead would allow repeating item i (unbounded knapsack), a **different problem**.
+
+### 5.16.3 Full DP table — independently recomputed from PPT input
+
+| Items available \ Capacity j | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| P[0,j] — none | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| P[1,j] — item 1 | 0 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| P[2,j] — items 1–2 | 0 | 1 | 6 | 7 | 7 | 7 | 7 | 7 | 7 | 7 | 7 | 7 |
+| P[3,j] — items 1–3 | 0 | 1 | 6 | 7 | 7 | 18 | 19 | 24 | 25 | 25 | 25 | 25 |
+| P[4,j] — items 1–4 | 0 | 1 | 6 | 7 | 7 | 18 | 22 | 24 | 28 | 29 | 29 | **40** |
+| P[5,j] — items 1–5 | 0 | 1 | 6 | 7 | 7 | 18 | 22 | 28 | 29 | 34 | 35 | **40** |
+
+**Why the extra row P[0,j]?** This is the explicit base case. The slide's classroom table commonly starts with the first item, but adding a zero row makes the recurrence directly evaluable and shows where calculations begin.
+
+### 5.16.4 Work out the cells the professor questions in class
+
+**Example A: P[2,3]** (allow items 1 and 2, capacity 3):
+- Skip item 2 → P[1,3]=1.
+- Take item 2 (weight2,value6) → P[1,3−2]+6=P[1,1]+6=1+6=**7**.
+- Therefore P[2,3]=max(1,7)=**7**. This is the value of items 1 and 2 together.
+
+**Example B: P[3,5]** (allow item3 w5,v18):
+- Skip: P[2,5]=7.
+- Take: P[2,0]+18=0+18=**18**.
+- P[3,5]=max(7,18)=**18**. The weight limit 5 can hold item3, but not simultaneously item1 or item2.
+
+**Example C: P[3,8]**:
+- Skip: P[2,8]=7.
+- Take: P[2,3]+18=7+18=**25**.
+- P[3,8]=**25**, comprising items 1+2+3 (weights 1+2+5=8; values 1+6+18=25).
+
+**Example D: P[4,11]**:
+- Skip item4: P[3,11]=25.
+- Take item4 (w6,v22): P[3,5]+22 =18+22=**40**.
+- P[4,11]=max(25,40)=**40** (items 3 and 4).
+
+**Example E (professor's explicit class question): P[5,11]**:
+- Skip item5: P[4,11]=**40**.
+- Take item5 (w7,v28): P[4,4]+28 =7+28=**35**.
+- P[5,11]=max(40,35)=**40**. Item5 does **not** improve the best solution.
+
+**Result:** **Maximum value = 40.** It is not required to use greedy value/weight ordering. Both item combinations and capacities are compared systematically.
+
+### 5.16.5 Professor's backtracking algorithm (PPT p.94) — find WHICH items
+
+Start at bottom-right **(i=5,j=11)**. Compare current cell with previous row at the *same capacity*:
+- If P[i,j]==P[i−1,j], skip item i: move **up**, i←i−1.
+- Otherwise take item i, add it to the solution, then move to **i←i−1, j←j−w[i]**.
+- Repeat until i=0 or j=0.
+
+~~~text
+i = n
+j = W
+chosen = {}
+while i != 0 and j != 0:
+    if P[i,j] == P[i-1,j]:
+        i = i - 1
+    else:
+        chosen = chosen UNION {i}
+        j = j - w[i]
+        i = i - 1
+return chosen
+~~~
+
+**This follows the slide's backtracking order, with the array indexing made explicit.** If ties occur, the test above intentionally chooses “skip”; another tie policy might return a different equally optimal subset.
+
+| Position | Current vs row above | Decision | Next position |
+|---|---|---|---|
+| P[5,11]=40 | P[4,11]=40, equal | **Skip item 5** | (4,11) |
+| P[4,11]=40 | P[3,11]=25, different | **Take item 4** (w6,v22) | (3,5) |
+| P[3,5]=18 | P[2,5]=7, different | **Take item 3** (w5,v18) | (2,0), stop |
+
+**FINAL ANSWER:** Choose items **{3,4}**, total **weight 5+6=11**, total **value 18+22=40**. The table and backtracking were independently calculated from the actual PPT inputs.
+
+**Exam traps:** Do not confuse row i with weight j. P[4,11] means *first four items*, capacity eleven. Do not use the same item twice. A higher-value individual item does not necessarily appear in the best set. Remember to check **maximum value**, not “fill the bag exactly.”
+
+### 5.16.6 DP table-building algorithm (direct implementation of p.93 recurrence)
+
+The PPT supplies the recurrence and backtracking rather than a full table-fill loop. This complete pseudocode is a **faithful implementation of that recurrence**, separately labeled instead of falsely presented as copied PPT code.
+
+~~~text
+DP_01_KNAPSACK(w,v,n,W):
+    P = array[0..n][0..W] filled with 0
+    for i = 1 to n:
+        for j = 0 to W:
+            if w[i] > j:
+                P[i,j] = P[i-1,j]
+            else:
+                P[i,j] = max(P[i-1,j],P[i-1,j-w[i]]+v[i])
+    return P[n,W], P
+~~~
+
+**Time = O(nW), memory = O(nW)** for this complete table. This is *pseudo-polynomial* time in numeric capacity W, not polynomial solely in the number of bits needed to write W.
+
+---
+
 ## 5.14 Exam practice and source accuracy
 
 **Q1. What distinguishes a feasible solution from an optimal solution?**
