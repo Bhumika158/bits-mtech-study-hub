@@ -8,6 +8,9 @@ The canonical self-contained study notes are organized **by chapter**, not by sc
 
 **[Chapter 8 — Cloud Service Models: PaaS, SaaS, BaaS, FaaS and Azure](CHAPTER-08.md)** — October 18 lecture, supported by later-generation slides. Full classroom questions, five-mark PaaS answers, SaaS multi-tenancy, Azure architecture, break-even calculations and a source-coverage audit.
 
+
+**[Chapter 9 — Virtual Infrastructure Management, VM Provisioning and VM Migration](CHAPTER-09.md)** — October 25 lecture: Lab 1 bootstrap versus golden AMI, Xen pre-copy, 18 answered review questions; future lab topics clearly marked.
+
 ## How to study
 
 Read the chapter **in order**. For each question, read the full problem statement and given data, try answering first, then work through the explanation. Later lecture material on the same chapter should extend **CHAPTER-07.md** instead of creating a separate lecture note.
