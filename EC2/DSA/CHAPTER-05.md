@@ -1325,6 +1325,159 @@ DP_01_KNAPSACK(w,v,n,W):
 
 ---
 
+## 5.17 Bellman–Ford: all six lecture passes (November 21)
+
+**[LECTURE 06 transcript pp. 24–35; PPT pp. 77–81.]** This is a **single-source shortest-path** algorithm, even though the PPT's section header calls the wider topic “All-pairs Shortest Path Problem.” The professor teaches Bellman–Ford with a directed, negative-edge graph. Floyd–Warshall, the actual all-pairs algorithm, appears later in the PPT, and is covered separately below as a slide-only reference.
+
+### The complete original question and graph
+
+**GIVEN [PPT pp.78–79]:** Directed graph with vertices **{1,2,3,4,5,6,7}**, source **1**, and exactly ten directed weighted edges **in this order**:
+
+| Edge | Weight | Edge | Weight |
+|---|---:|---|---:|
+| 1→2 | 6 | 1→3 | 5 |
+| 1→4 | 5 | 2→5 | −1 |
+| 3→2 | −2 | 3→5 | 1 |
+| 4→3 | −2 | 4→6 | −1 |
+| 5→7 | 3 | 6→7 | 3 |
+
+**ASK:** Calculate shortest distances from 1 to all vertices, allowing negative weights. Show all **V−1=6 edge-relaxation passes**, then run the negative-cycle detection check. Show a shortest route to each vertex and verify its sum.
+
+**Why negative weights?** The professor describes rebates or incentives that lower the total cost, instead of literal negative geographical distances. These are **directed** edges: 3→2 does not imply 2→3.
+
+### PPT p.81 algorithm: original sequence with one explicitly marked safety guard
+
+~~~text
+BellmanFord(G)
+1. For i = 1 to |V|:
+       dist[i] = INFINITY
+   dist[src] = 0
+2. For i = 1 to |V|-1:
+       For j = 1 to |E|:
+           u = E[j].src
+           v = E[j].dest
+           weight = E[j].weight
+           If dist[u] != INFINITY and
+              dist[u] + weight < dist[v]:
+               dist[v] = dist[u] + weight
+3. For j = 1 to |E|:
+       u = E[j].src; v = E[j].dest
+       weight = E[j].weight
+       If dist[u] != INFINITY and
+          dist[u] + weight < dist[v]:
+           Print "Graph contains reachable negative weight cycle"
+           Exit
+4. Return dist
+~~~
+
+**Faithfulness note:** The PPT's original loop order, labels, and relaxation comparison remain the same. The slide omits checking that dist[u] is finite; the additional guard above prevents invalid comparisons when infinity is implemented as a large integer. That guard is a correctness annotation, **not a verbatim slide line**.
+
+**Why six passes?** Every shortest *simple* path in a seven-vertex graph uses at most six edges. A full pass processes every edge. Updates made in the early part of a pass can improve later edges of the **same** pass; the edge order matters when interpreting intermediate tables.
+
+### All six passes: independently recomputed on the original edge list
+
+| Pass completed | d1 | d2 | d3 | d4 | d5 | d6 | d7 | Main changes |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| Initialize | 0 | ∞ | ∞ | ∞ | ∞ | ∞ | ∞ | Only source known |
+| 1 | 0 | 3 | 3 | 5 | 5 | 4 | 7 | Initial links, then 3→2 and 4→3 improve |
+| 2 | 0 | 1 | 3 | 5 | 2 | 4 | 5 | d2 improves to 1, d5 to 2, d7 to 5 |
+| 3 | 0 | 1 | 3 | 5 | 0 | 4 | **3** | d5 improves to 0; d7 to 3 |
+| 4 | 0 | 1 | 3 | 5 | 0 | 4 | 3 | No more improvements |
+| 5 | 0 | 1 | 3 | 5 | 0 | 4 | 3 | No more improvements |
+| 6 | 0 | 1 | 3 | 5 | 0 | 4 | 3 | No more improvements |
+
+**Important relaxation examples:**
+- On 1→2: dist[1]+6 = 0+6=6, improving ∞ to 6.
+- On 3→2: after 1→3 gave dist[3]=5, candidate 5−2=3 improves dist[2] from 6 to 3.
+- On 4→3: dist[4]=5 and edge −2 gives 3, improving dist[3] from 5 to 3.
+- On 2→5 in later passes: dist[2]=1 and weight −1 gives 0.
+- On 5→7: dist[5]=0 and weight +3 gives **3**.
+- On 6→7: dist[6]=4 plus 3 gives 7, which is worse than the existing 3.
+
+### Final answer, including actual paths
+
+| Destination | Minimum distance | One shortest route | Check |
+|---|---:|---|---|
+| 1 | 0 | 1 | Source |
+| 2 | **1** | 1→4→3→2 | 5−2−2=1 |
+| 3 | **3** | 1→4→3 | 5−2=3 |
+| 4 | **5** | 1→4 | 5 |
+| 5 | **0** | 1→4→3→2→5 | 5−2−2−1=0 |
+| 6 | **4** | 1→4→6 | 5−1=4 |
+| 7 | **3** | 1→4→3→2→5→7 | 5−2−2−1+3=3 |
+
+**Negative-cycle check:** A seventh scan of all ten edges produces **no additional relaxation**. Thus no negative-weight cycle is reachable from source 1 in this graph. The original graph has negative **edges**, but does NOT have a reachable negative **cycle**.
+
+### Negative cycle: a distinct complete counterexample
+
+**[SUPPLEMENTARY] GIVEN:** 1→2 (+1), 2→3 (−3), 3→2 (+1), source 1. The directed 2→3→2 cycle has total weight −2. Each repeated circuit makes the path cost smaller by another two units; there is no finite minimum for paths reachable through this cycle. Bellman–Ford's extra pass detects another possible improvement.
+
+A negative edge alone is **allowed**. A reachable negative cycle is the problem. Negative cycles in completely unreachable components are not detected by a source-specific check using a finite-distance guard.
+
+**Time:** O(V) initialization; O(VE) edge relaxations; O(E) extra cycle pass; total **O(VE)** on graphs with edges. **Source correction:** The recording suggests edges cannot outnumber vertices in a simple graph. That is false: a complete simple undirected graph has V(V−1)/2 edges. Keep the complexity in both V and E.
+
+---
+
+## 5.18 PPT reference, not demonstrated November 21 — Matrix-chain multiplication
+
+**[UPDATED PPT pp.73–76.]** The transcript does not contain the detailed matrix-chain calculation. This is a fully specified **PPT-based study example**, kept separate from what was narrated.
+
+**QUESTION / GIVEN:** Four matrices **A:13×5, B:5×89, C:89×3, D:3×34**. Find which multiplication order minimizes the *number of scalar multiplications*. Multiplication is associative, but the cost varies with parenthesization.
+
+**PPT p.74 comparison:**
+- ((AB)C)D → 10,582
+- (AB)(CD) → 54,201
+- **(A(BC))D → 2,856**
+- A((BC)D) → 4,055
+- A(B(CD)) → 26,418
+
+**Exact PPT recurrence p.75, with dimension array p=[13,5,89,3,34]:**
+
+~~~text
+C[i,i] = 0
+C[i,j] = min over k=i..j-1 of:
+         C[i,k] + C[k+1,j] + p[i-1]*p[k]*p[j]
+~~~
+
+| Subchain | Candidate costs | Minimum | Split |
+|---|---|---:|---:|
+| AB | 13×5×89 | 5785 | k1 |
+| BC | 5×89×3 | 1335 | k2 |
+| CD | 89×3×34 | 9078 | k3 |
+| ABC | k1:1530; k2:9256 | **1530** | k1 |
+| BCD | k2:24208; k3:1845 | **1845** | k3 |
+| ABCD | k1:4055; k2:54201; k3:2856 | **2856** | k3 |
+
+**FINAL ANSWER:** **(A(BC))D, 2,856 scalar multiplications**. Evaluate B×C first, then multiply A by that result, then D. Page 76 uses a bottom-up C and K matrix, increasing subchain length L and recording the best split K[i,j]. **Source caution:** Slide p.75 has an inconsistent dimension term in one C[2,4] candidate; the recurrence above and verified calculations resolve it.
+
+---
+
+## 5.19 PPT reference — Floyd–Warshall, the actual all-pairs method
+
+**[UPDATED PPT pp.82–91.]** The November 21 transcript works on **Bellman–Ford**; it does not finish a Floyd–Warshall all-pairs matrix. This is a separately marked **slide-based extension**.
+
+**QUESTION:** Find shortest distances between *every ordered pair of vertices*. **GIVEN:** A weighted graph with no negative cycles. Set dist[i,i]=0, direct edges to their weights, and missing edges to ∞.
+
+**PPT p.91 procedure preserves its outer k, middle i, inner j loop order:**
+
+~~~text
+Algorithm(G)
+for k = 1 to |V|:
+    for i = 1 to |V|:
+        for j = 1 to |V|:
+            if dist[i][k] + dist[k][j] < dist[i][j]:
+                dist[i][j] = min(dist[i][j],
+                                 dist[i][k] + dist[k][j])
+~~~
+
+**Why k first?** At each stage k becomes an allowed *intermediate vertex*. For every pair (i,j), compare the direct/previously known route with the one passing through k. Reusing the previous stage's best distances is the dynamic-programming idea.
+
+**[SUPPLEMENTARY COMPLETE EXAMPLE]** Directed edges 1→2 weight 3, 2→3 weight −1, 1→3 weight 8. **ASK:** What is the final minimum 1→3 distance? Initially dist[1,3]=8. With k=2, candidate dist[1,2]+dist[2,3]=3−1=**2**, so update to 2. **FINAL:** shortest route 1→2→3, value **2**.
+
+**Time O(V³), space O(V²)** for the distance matrix. The method supports negative edges but not meaningful finite shortest paths through a negative cycle. Bellman–Ford returns one source's distances; Floyd–Warshall computes all pairs.
+
+---
+
 ## 5.14 Exam practice and source accuracy
 
 **Q1. What distinguishes a feasible solution from an optimal solution?**
