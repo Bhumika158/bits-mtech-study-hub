@@ -1,6 +1,6 @@
 # Chapter 5 — Algorithm Design Techniques: Greedy and Divide & Conquer
 
-> **Single self-contained teaching guide for material reached in October 31 and November 14, 2026 lectures.** Start here even without the recording. Each worked question includes the **full givens**, exact task, selection rule, step-by-step reasoning, final answer and verification. Source labels distinguish the professor's explanation from extra teaching material.
+> **Self-contained master guide covering the October 31, November 14 and November 21, 2026 lectures.** Start here even without the recording. Each worked question includes the **full givens**, exact task, selection rule, step-by-step reasoning, final answer and verification. Source labels distinguish the professor's explanation from extra teaching material.
 
 ## Sources and boundaries — read before the examples
 
@@ -12,17 +12,16 @@
 - **[LATEST LECTURE — November 21]** QuickSort with its full nine-element in-class partition dry run, dynamic programming via Fibonacci and 0/1 knapsack, and Bellman–Ford. The refreshed PPT also introduces matrix-chain and Floyd–Warshall as slide-supported study material, but those were **not explained in depth in the November 21 transcript**.
 
 - **[SOURCE: LECTURE 06]** **21 November 2026** recording (1h 55m 1s): QuickSort last-pivot trace, DP Fibonacci, 0/1 knapsack table and backtracking, Bellman–Ford edge relaxation and negative-cycle checking. The PPT adds more algorithms than the transcript covers; their teaching status is individually marked.
-## Chapter map (teach in source order)
+## Chapter map — read in order
 
-1. [Optimization and the three paradigms](#51-optimization-and-algorithm-design)
-2. [Greedy choices and their limitations](#52-the-greedy-approach)
-3. [0/1 and fractional knapsack — all six professor examples](#53-knapsack-two-different-problems)
-4. [MST, Kruskal and Prim on the professor's exact graph](#54-minimum-spanning-tree-mst)
-5. [Dijkstra's single-source shortest paths](#58-dijkstras-shortest-path-algorithm)
-6. [Deadline-based task scheduling](#59-task-scheduling-with-deadlines)
-7. [Divide and conquer and recursive multiplication](#510-divide-and-conquer-three-phases)
-8. [Merge sort and initial quicksort](#512-merge-sort-complete-algorithm-and-trace)
-9. [Solved practice, study boundaries and corrections](#514-exam-practice-and-source-accuracy)
+1. **5.1–5.3:** Algorithm design, greedy strategies, original 0/1 and fractional knapsack
+2. **5.4–5.7:** Minimum spanning trees; exact Kruskal and Prim algorithms
+3. **5.8–5.9:** Shortest paths with Dijkstra and complete task scheduling
+4. **5.10–5.12:** Divide and conquer, IntegerMultiply, and merge sort
+5. **5.13:** QuickSort — the original November 21 class's pivot-13 walkthrough
+6. **5.15–5.17:** Dynamic programming, Fibonacci, 0/1 knapsack DP and Bellman–Ford
+7. **5.18–5.20:** Matrix-chain, Floyd–Warshall, and original expanded PPT algorithms (slide-only extensions labeled)
+8. **5.21:** Exam revision and source-correction ledger
 
 ---
 
@@ -679,31 +678,23 @@ The transcript supplies the following used links, weights, and updates, but **th
 
 **Main lesson:** When relaxing C→B, compare **distance[B]=4** with **distance[C]=2 + edgeweight(C,B)=1**. The new path distance is **3**, not edgeweight 1. The professor revisits this confusion several times in the recording.
 
-### 5.8.4 Full problem B — professor's separate PPT slide-35 Graph 1
+### 5.8.4 Original slide exercise — PPT pp.35–36
 
-**GIVEN:** PDF p.35 Graph 1 uses vertices A,B,C,D,E,F and the **nine** undirected weighted edges below. (Its printed title says “8 edges,” which conflicts with its edge table.)
+**Correction after inspecting the expanded PPT:** The **shortest-path graph on PDF p.35 is NOT the MST Graph 1 from PDF p.31**. A previous draft accidentally mixed their edge tables. The exact PPT p.35 drawing uses the same six-node classroom graph described in §5.8.3, with weighted **undirected** edges:
 
-| Edge | Weight | Edge | Weight | Edge | Weight |
-|---|---:|---|---:|---|---:|
-| A–B | 4 | A–D | 2 | A–E | 5 |
-| B–C | 1 | B–E | 8 | B–F | 7 |
-| C–F | 2 | D–E | 3 | E–F | 6 |
+| Edge | Weight | Edge | Weight |
+|---|---:|---|---:|
+| A–B | 4 | A–C | 2 |
+| A–D | 5 | B–C | 1 |
+| B–E | 3 | C–D | 2 |
+| C–E | 4 | C–F | 6 |
+| D–F | 5 | E–F | 2 |
 
-**ASK:** Run the same PPT Dijkstra(G,A), and return distance, parent and source-to-vertex routes.
+**QUESTION (PPT p.35):** Run the professor's p.34 Dijkstra(G,A) algorithm, showing distances, visited flags and parents. **Answer:** See the complete six-iteration table in §5.8.3 immediately above: final distances **[A0,B3,C2,D4,E6,F8]**. One shortest path from A to F is **A→C→F**, cost 2+6=8. Another equal-cost path is A→C→E→F, cost 2+4+2=8.
 
-| Selected u | A | B | C | D | E | F | Reason |
-|---|---:|---:|---:|---:|---:|---:|---|
-| Initialize | 0 | ∞ | ∞ | ∞ | ∞ | ∞ | Source A=0 |
-| A | 0 | 4 | ∞ | 2 | 5 | ∞ | Direct neighbors |
-| D | 0 | 4 | ∞ | 2 | 5 | ∞ | E candidate 2+3=5 ties |
-| B | 0 | 4 | 5 | 2 | 5 | 11 | C=4+1; F=4+7 |
-| C | 0 | 4 | 5 | 2 | 5 | 7 | F improves 11→5+2 |
-| E | 0 | 4 | 5 | 2 | 5 | 7 | F candidate 5+6 worse |
-| F | 0 | 4 | 5 | 2 | 5 | 7 | Finished |
+**PPT p.36 inconsistency:** Its snapshots show the distance to D improved to 4 but still display **parent[D]=A**. A direct A→D edge costs 5, so after improving via A→C→D (2+2=4), **parent[D] must be C**. This guide's §5.8.3 uses the consistent parent result. It also shows tie handling where an unchanged existing parent is valid.
 
-**FINAL ANSWER:** Distances A=0, B=4, C=5, D=2, E=5, F=**7**. Parent routes: A→B, A→B→C, A→D, A→E (or tied A→D→E), and **A→B→C→F**. Route to F costs **4+1+2=7**. Tie at C/E distance 5 permits a different visit order.
-
-**Slide p.32 discrepancy:** A graphic labels a route of cost **16** shortest despite also listing a route of cost **10**. Under the same stated weights, 16 cannot be the shortest; don't memorize that mislabeled result.
+**PPT p.32 introductory figure:** The slide actually highlights **A→C→E→F**, cost **2+4+2=8**. An older draft incorrectly described it as a 16-cost path; that claim is withdrawn. The pictured 8-cost path is consistent with the edges provided.
 
 ### 5.8.5 Check your understanding
 
@@ -1537,7 +1528,7 @@ Merge(arr, beg, mid, end)
 
 ---
 
-## 5.14 Exam practice and source accuracy
+## 5.21 Exam practice and source accuracy
 
 **Q1. What distinguishes a feasible solution from an optimal solution?**
 
@@ -1656,6 +1647,6 @@ With the Lomuto scheme, array becomes **[1,5,8,9,10,7]**, pivot 5 is fixed at in
 | Matrix-chain product | PPT pp.73–76 | **PPT-only reference**: not established as orally demonstrated this class |
 | Floyd–Warshall | PPT pp.82–91 | **PPT-only reference**: not established as orally demonstrated this class |
 
-**Source issues to recognize rather than memorize:** PPT p.13 calls a 160-value 0/1 selection optimal although value 240 is achievable; p.17 contradicts itself on increasing/decreasing weight; p.31 calls a nine-edge graph eight edges; p.32 labels a 16-cost route shortest despite showing a 10-cost route; p.60's first-pivot QuickSort code is not a correct general implementation; p.69 Fibonacci tabulation has inconsistent control flow; p.75 contains an inconsistent matrix dimension term.
+**Source issues to recognize rather than memorize:** PPT p.13 calls a 160-value 0/1 selection optimal although value 240 is achievable; p.17 contradicts itself on increasing/decreasing weight; p.31 calls a nine-edge graph eight edges; p.60's first-pivot QuickSort code is not a correct general implementation; p.69 Fibonacci tabulation has inconsistent control flow; p.75 contains an inconsistent matrix dimension term.
 
 **What to study next:** First revise §5.13 and §§5.15–5.17 (the November 21 lecture). Then use §§5.18–5.20 for separate PPT reference problems. Every original question has supplied inputs, algorithms, step-by-step answers and verification. Next lecture material should append to this same master chapter file.
