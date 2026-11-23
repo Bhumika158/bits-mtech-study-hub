@@ -318,4 +318,127 @@ The professor used “spot price” loosely when describing buying extra on-dema
 | Quiz 2, comprehensive exam, script-reading guidance | §9 |
 | Later labs/deck sections | Marked future, not presented as taught |
 
-**Optional missing artifact:** the professor's original scripts ZIP (including demo2a_launch_hosts.sh, start_guest.sh and migrate.py). The manual is enough for conceptual and command-level coverage, but line-by-line review of the *actual script implementation* requires that ZIP. The separate third-party Hyper-V video file is also not attached; its demonstrated behaviour is described in the transcript. No cloud commands were executed while preparing these notes.
+**Script source now received and verified:** The instructor's `VM_Prov_Scripts.zip` was uploaded subsequently. Its eight files have been inspected without execution. The source-code walkthrough in Section 12 supersedes the former missing-ZIP note. The separate third-party Hyper-V video file is also not attached; its demonstrated behaviour is described in the transcript. No cloud commands were executed while preparing these notes.
+
+## 12. Verified implementation from the actual instructor ZIP — Lab 2A
+
+**Primary code source:** `VM_Prov_Scripts.zip` (8 files dated 24 October 2026). Unlike the manual-only descriptions earlier in this chapter, the functions and values below were read from the actual uploaded `demo2a_launch_hosts.sh`. The script is **not executed here**. This is the implementation referenced in the November 1 class.
+
+### 12.1 Two EC2 hosts, three terminals, one guest being moved
+
+`up()` creates a single security group plus exactly **two EC2 instances**, both **Ubuntu 24.04 / t3a.small**. Its loop is `for role in A B`. There are three terminal sessions: A1 runs the source QEMU, A2 drives QMP migration, and B waits as destination. The guest's execution state moves **between QEMU instances running on outer EC2 hosts**; the outer EC2 instances themselves are not live-migrated.
+
+The launch script picks an Ubuntu AMI dynamically from Canonical owner `099720109477`, creates each host with user-data, tags the EC2 instances with Name/Owner/Project/Env and records instance IDs plus public/private addresses in a state file under the CloudShell home directory.
+
+**Networking in the actual source:** the security group permits TCP port **4444 from the same security group**, allowing QEMU host A to contact B using its private IP. It also opens **SSH port 22 from 0.0.0.0/0** for the temporary browser lab. This is a *temporary demonstration configuration*, not a secure production baseline. Tighten source access in real environments and remove the security group when finished.
+
+### 12.2 What first-boot user-data really constructs
+
+The script's `write_userdata()` embeds a Bash document executed once at first boot. It installs packages:
+
+~~~bash
+apt-get update -y
+apt-get install -y qemu-system-x86 socat busybox-static cpio
+~~~
+
+It writes three helper programs under `/home/ubuntu/migdemo`:
+
+| Generated file | Exact role | Key logic |
+|---|---|---|
+| `build_guest.sh` | Construct minimal **RAM-only Linux guest** | Copies the host's Ubuntu kernel, creates BusyBox initramfs, writes guest `/init`, builds `initrd.gz` |
+| `start_guest.sh` | Launch QEMU source or listening destination | `qemu-system-x86_64` using TCG, 512 MiB guest RAM, 1 vCPU; destination listens at `tcp:0.0.0.0:4444` |
+| `migrate.py` | Send QEMU Monitor Protocol commands and poll results | `migrate-set-parameters`, optional `auto-converge`, `migrate`, `query-migrate`, optional `migrate_cancel` |
+
+After creating those files, the user-data builds the guest and writes either `READY` or `FAILED`, with details in `build.log`. **Important practical distinction:** `aws ec2 wait instance-running` does **not** mean the QEMU guest was built successfully. Confirm `migdemo/READY`, and if `FAILED` exists inspect `migdemo/build.log`.
+
+### 12.3 Guest's counter and deliberate dirty-memory loop
+
+The generated BusyBox `/init` mounts proc/sys/dev, then reads the `dirty=...` kernel parameter from `/proc/cmdline`. For nonzero DIRTY, it mounts a RAM-backed tmpfs and runs a background loop repeatedly writing a file using `dd` from `/dev/urandom`. It then prints `tick 0`, `tick 1` and so on every second.
+
+**Why this is an excellent migration demo:** The counter value exists in the **live guest process/memory**, and the guest is intentionally RAM-only. A successful memory/CPU-state transfer makes the counter continue at B rather than restarting. A busy `DIRTY` setting causes RAM to be rewritten and increases dirty-page re-copy pressure.
+
+**Precision:** `DIRTY=150` is **the size (in MB) repeatedly written in the guest workload**, not a guaranteed fixed dirtying rate of exactly 150 MB/s. The actual dirty-pages-per-second depends on execution and host performance; measure it using QEMU stats.
+
+### 12.4 Start command and destination migration listener
+
+The actual generated `start_guest.sh` runs QEMU with the following central options (reformatted for study, semantics unchanged):
+
+~~~bash
+qemu-system-x86_64 \
+  -machine pc -accel tcg -cpu qemu64 -m 512 -smp 1 -nographic \
+  -kernel vmlinuz -initrd initrd.gz \
+  -append "console=ttyS0 panic=1 dirty=$DIRTY" \
+  -qmp unix:/tmp/qemu-qmp-$ROLE,server,nowait -no-reboot
+~~~
+
+For role `dst`, it appends `-incoming tcp:0.0.0.0:4444`; for `src`, it starts ordinary guest execution.
+
+**Option explanations:** `-accel tcg` = software CPU emulation, rather than nested KVM; `-m 512` = 512 MiB guest RAM; `-smp 1` = one guest vCPU; `-nographic` = serial output in terminal; `-qmp unix:...` = local QEMU management socket; `-incoming` = wait to receive migrating VM state at destination.
+
+### 12.5 What migrate.py actually sends
+
+The Python program opens the source QMP Unix socket at `/tmp/qemu-qmp-src`. It reads QMP greeting and enables capabilities. It sets:
+
+~~~text
+BW_MB default       = 20 MiB/s
+DOWNTIME_MS default = 300 ms
+TIMEOUT default     = 150 seconds
+AUTOCONVERGE        = disabled unless explicitly set to 1
+Destination URI     = tcp:<B-private-IP>:4444
+~~~
+
+It sends a migration request and polls `query-migrate` every second. It prints migration **status, transferred MiB, remaining MiB, dirty-sync-count, dirty-pages-rate and throughput**, then when finished prints `total-time`, `downtime` and RAM statistics.
+
+**What each metric tells you:**
+- `transferred`: data sent; may exceed guest RAM due to re-copy/protocol overhead.
+- `remaining`: estimated data still needing transfer.
+- `dirty-sync-count`: number of memory sync rounds.
+- `dirty-pages-rate`: pages rewritten per second; compare its **byte rate** with available bandwidth.
+- `downtime`: actual pause reported by QEMU in that run (milliseconds).
+- `total-time`: overall measured migration duration (milliseconds).
+
+If `TIMEOUT` passes, the program calls `migrate_cancel`. After a cancellation, the destination listener may need to be restarted as described by the manual before retrying.
+
+**Exam exercise:** Suppose QEMU reports 6,400 dirty pages/s at 4 KiB/page. Dirtying = 6,400 × 4,096 / 1,048,576 = **25 MiB/s**. With BW_MB=20, the guest is dirtying more memory per second than QEMU can transfer under the simple model; additional throttling/bandwidth or a different migration policy may be needed.
+
+### 12.6 Verified order of operations
+
+~~~bash
+# CloudShell; source script ZIP must already be uploaded and inspected:
+./demo2a_launch_hosts.sh up
+./demo2a_launch_hosts.sh status
+
+# On Host B, after READY:
+cd ~/migdemo && DIRTY=0 ./start_guest.sh dst
+
+# On Host A, first terminal, after READY:
+cd ~/migdemo && DIRTY=0 ./start_guest.sh src
+
+# On Host A, second terminal:
+cd ~/migdemo && BW_MB=20 ./migrate.py <B-private-IP>
+
+# Back in CloudShell after experimenting:
+./demo2a_launch_hosts.sh down
+~~~
+
+**Remember:** Replace the angle-bracket placeholder with the *actual* destination private IP from the launch status. No command should be executed literally with a placeholder.
+
+### 12.7 What the separate local test script means
+
+The ZIP also contains `demo2a_lm_tested_locally.sh`. It is **a second, distinct workflow**, not a file generated by `demo2a_launch_hosts.sh`. Unlike the two-host bootstrap version, the standalone script uses `prep`, `build`, `serve`, `fetch`, `start-src`, `start-dst`, `migrate`, `watch`, `stop` and `clean` commands, with files under `~/lm` by default.
+
+Its `serve` exposes kernel/initramfs over port **8000** for a limited period, and `fetch` verifies SHA256. It also builds a BusyBox-based guest, but uses **256 MiB default RAM**, writes to `/dev/shm`, and logs guest serial output to files. **Do not mix its commands or default values with the primary 512 MiB / 4444-QMP-bootstrap workflow.** The November 1 demonstration is best matched to the `demo2a_launch_hosts.sh` launcher.
+
+### 12.8 Other six scripts in the ZIP — what they support and when to study them
+
+| ZIP file | Real implementation present | Lecture-status |
+|---|---|---|
+| `demo1_image_provisioning.sh` | Nginx bootstrap, create-image AMI, compare/cleanup | **October 25 Lab 1**; see Chapter 9's updated source review |
+| `demo2b_cold_storage.sh` | EC2 storage gp2→gp3 and stopped instance type change | **Future/manual exercise** |
+| `demo2c_cfn.sh` and `demo2c_template.yaml` | CloudFormation validate/create/change set/execute/drift/delete | **Future/manual exercise** |
+| `demo3_capacity.sh` | EC2 quotas/reservation/simulate workflow | **Future/manual exercise** |
+| `demo4_k8s_scheduling.sh` | Kubernetes requests, QoS, HPA, resize, rightsizing | **Future/manual exercise** |
+
+The ZIP contains **eight files total**, counting `demo2a_launch_hosts.sh` and its separate `demo2a_lm_tested_locally.sh`. The above table groups closely related files by exercise.
+
+**Source/verification limits:** Code was read and reasoned about without running AWS, QEMU or Kubernetes. The source proves what commands *would be invoked*, not that a fresh BITS account currently permits them or that network security, cleanup, migration or service readiness will succeed.
