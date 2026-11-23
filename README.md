@@ -19,3 +19,5 @@ A growing self-contained master textbook for BITS WILP M.Tech coursework, ground
 5. Extend the existing chapter instead of creating scattered lesson files.
 
 [Study rules](STUDY-RULES.md).
+
+- **[Chapter 10 — Live Migration and Capacity Management](EC2/Cloud-Computing/CHAPTER-10.md)**: November 1, QEMU live demo, complete migration Q&A, 5-host worked capacity problem and revision guide.
