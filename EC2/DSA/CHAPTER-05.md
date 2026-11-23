@@ -1524,80 +1524,141 @@ DP_01_KNAPSACK(w,v,n,W):
 
 ---
 
-## 5.17 Bellman–Ford: all six lecture passes (November 21)
+## 5.17 Bellman–Ford — Learning unit 4: solve a graph with negative edges
 
-**[LECTURE 06 transcript pp. 24–35; PPT pp. 77–81.]** This is a **single-source shortest-path** algorithm, even though the PPT's section header calls the wider topic “All-pairs Shortest Path Problem.” The professor teaches Bellman–Ford with a directed, negative-edge graph. Floyd–Warshall, the actual all-pairs algorithm, appears later in the PPT, and is covered separately below as a slide-only reference.
+**[Original November 21 lecture; updated PPT pp.77–81.]** This is a separate algorithm from Dijkstra, not a continuation of the knapsack calculation. Read the original graph and question before the recurrence-style relaxations.
 
-### The complete original question and graph
+### A. ORIGINAL QUESTION — what is the professor asking us to find?
 
-**GIVEN [PPT pp.78–79]:** Directed graph with vertices **{1,2,3,4,5,6,7}**, source **1**, and exactly ten directed weighted edges **in this order**:
+**GIVEN (PPT pp.78–79):** Seven vertices numbered 1 to 7. The graph is **DIRECTED** (1→2 does not imply 2→1), with **source vertex 1**. The ten edges and their weights, **in the processing order shown in the PPT**, are:
 
-| Edge | Weight | Edge | Weight |
-|---|---:|---|---:|
-| 1→2 | 6 | 1→3 | 5 |
-| 1→4 | 5 | 2→5 | −1 |
-| 3→2 | −2 | 3→5 | 1 |
-| 4→3 | −2 | 4→6 | −1 |
-| 5→7 | 3 | 6→7 | 3 |
+| Edge order j | Directed edge | Weight | Edge order j | Directed edge | Weight |
+|---|---|---:|---|---|---:|
+| 1 | 1→2 | +6 | 6 | 3→5 | +1 |
+| 2 | 1→3 | +5 | 7 | 4→3 | −2 |
+| 3 | 1→4 | +5 | 8 | 4→6 | −1 |
+| 4 | 2→5 | −1 | 9 | 5→7 | +3 |
+| 5 | 3→2 | −2 | 10 | 6→7 | +3 |
 
-**ASK:** Calculate shortest distances from 1 to all vertices, allowing negative weights. Show all **V−1=6 edge-relaxation passes**, then run the negative-cycle detection check. Show a shortest route to each vertex and verify its sum.
+**ASK:** Starting from vertex **1**, determine the **minimum total path cost** to **each vertex 1..7**, even though some edges have negative weight. Show every relaxation pass, final distances and paths, and determine whether a **reachable negative-weight cycle** exists.
 
-**Why negative weights?** The professor describes rebates or incentives that lower the total cost, instead of literal negative geographical distances. These are **directed** edges: 3→2 does not imply 2→3.
+**Three distinct outputs the student should produce:**
+1. The final distance array in order d1..d7.
+2. Actual shortest paths, including sums of individual edge weights.
+3. The negative-cycle check result.
 
-### PPT p.81 algorithm: original sequence with one explicitly marked safety guard
+**Why a negative edge makes sense here:** Think of a weighted path cost with possible rebates (which can reduce net cost). It does not mean a geographic road has a negative physical length.
+
+### B. CONCEPT BEFORE ALGORITHM — what does relaxation mean?
+
+Suppose we know a route from source 1 to vertex 3 currently costs **5**, and there is an edge from 3 to 2 with weight **−2**. Then going *through vertex 3* gives a new route to 2 costing **5−2=3**. If our current best distance to 2 is **6**, improve it to **3**.
+
+That single comparison is called **RELAXING edge (3→2)**:
+
+~~~text
+candidate = dist[u] + weight(u,v)
+if candidate < dist[v]:
+    dist[v] = candidate
+~~~
+
+**What the terms mean:**
+- **dist[u]** is already known *source 1→u* cost. It is not the edge weight.
+- **weight(u,v)** is just the cost of moving from u to v.
+- **dist[v]** is the best *source 1→v* cost known before this test.
+- **candidate** is the possible new full source-to-v route by extending a known route to u.
+
+**Why not Dijkstra?** Dijkstra ordinarily *finalizes* a smallest-distance vertex and assumes its value cannot improve later under nonnegative weights. Bellman–Ford allows **negative edges**, so a distance that appeared good can improve in later scans.
+
+**What is a PASS?** One pass checks **every one of the 10 edges, in order**, updating distances whenever a cheaper route is discovered. A pass is **not** one edge and **not** one vertex. The PPT repeats a complete scan **|V|−1=6 times**, because a shortest simple path through seven vertices needs no more than six edges.
+
+### C. PPT p.81 ALGORITHM — source order and variable names preserved
 
 ~~~text
 BellmanFord(G)
-1. For i = 1 to |V|:
-       dist[i] = INFINITY
-   dist[src] = 0
-2. For i = 1 to |V|-1:
-       For j = 1 to |E|:
-           u = E[j].src
-           v = E[j].dest
-           weight = E[j].weight
-           If dist[u] != INFINITY and
-              dist[u] + weight < dist[v]:
-               dist[v] = dist[u] + weight
-3. For j = 1 to |E|:
-       u = E[j].src; v = E[j].dest
-       weight = E[j].weight
-       If dist[u] != INFINITY and
-          dist[u] + weight < dist[v]:
-           Print "Graph contains reachable negative weight cycle"
-           Exit
-4. Return dist
+for i = 1 to |V| do
+    dist[i] = Integer.MAX_VALUE
+dist[src] = 0
+
+for i = 1 to |V|-1 do
+    for j = 1 to |E| do
+        u = E[j].src
+        v = E[j].dest
+        weight = E[j].weight
+        if dist[u] != INFINITY and dist[u] + weight < dist[v] then
+            dist[v] = dist[u] + weight
+
+for j = 1 to |E| do
+    u = E[j].src
+    v = E[j].dest
+    weight = E[j].weight
+    if dist[u] != INFINITY and dist[u] + weight < dist[v] then
+        print "Graph contains reachable negative weight cycle"
+        Exit
+Return dist
 ~~~
 
-**Faithfulness note:** The PPT's original loop order, labels, and relaxation comparison remain the same. The slide omits checking that dist[u] is finite; the additional guard above prevents invalid comparisons when infinity is implemented as a large integer. That guard is a correctness annotation, **not a verbatim slide line**.
+**Source fidelity:** This follows the original slide's initialization → six full edge passes → one extra edge scan → return sequence. The slide does **not** include the finite-distance guard. That guard is explicitly added to prevent comparing/adding an “infinity” sentinel, particularly when using a finite integer maximum in code. It is a **correctness annotation**, not a claim about verbatim PPT text.
 
-**Why six passes?** Every shortest *simple* path in a seven-vertex graph uses at most six edges. A full pass processes every edge. Updates made in the early part of a pass can improve later edges of the **same** pass; the edge order matters when interpreting intermediate tables.
+### D. SOLVE — initialize and compute the FIRST entire pass, edge by edge
 
-### All six passes: independently recomputed on the original edge list
+**Initialization:** dist=[0,∞,∞,∞,∞,∞,∞] for vertices [1,2,3,4,5,6,7].
 
-| Pass completed | d1 | d2 | d3 | d4 | d5 | d6 | d7 | Main changes |
-|---|---:|---:|---:|---:|---:|---:|---:|---|
-| Initialize | 0 | ∞ | ∞ | ∞ | ∞ | ∞ | ∞ | Only source known |
-| 1 | 0 | 3 | 3 | 5 | 5 | 4 | 7 | Initial links, then 3→2 and 4→3 improve |
-| 2 | 0 | 1 | 3 | 5 | 2 | 4 | 5 | d2 improves to 1, d5 to 2, d7 to 5 |
-| 3 | 0 | 1 | 3 | 5 | 0 | 4 | **3** | d5 improves to 0; d7 to 3 |
-| 4 | 0 | 1 | 3 | 5 | 0 | 4 | 3 | No more improvements |
-| 5 | 0 | 1 | 3 | 5 | 0 | 4 | 3 | No more improvements |
-| 6 | 0 | 1 | 3 | 5 | 0 | 4 | 3 | No more improvements |
+Run through the full edge table. **Within one pass, an update is immediately available to later edges**, matching the slide's in-place algorithm.
 
-**Important relaxation examples:**
-- On 1→2: dist[1]+6 = 0+6=6, improving ∞ to 6.
-- On 3→2: after 1→3 gave dist[3]=5, candidate 5−2=3 improves dist[2] from 6 to 3.
-- On 4→3: dist[4]=5 and edge −2 gives 3, improving dist[3] from 5 to 3.
-- On 2→5 in later passes: dist[2]=1 and weight −1 gives 0.
-- On 5→7: dist[5]=0 and weight +3 gives **3**.
-- On 6→7: dist[6]=4 plus 3 gives 7, which is worse than the existing 3.
+| Edge j | Edge and weight | Candidate from current dist[u] | Decision | Changed value |
+|---|---|---|---|---|
+| 1 | 1→2, +6 | 0+6=6 | 6<∞, update | d2=6 |
+| 2 | 1→3, +5 | 0+5=5 | 5<∞, update | d3=5 |
+| 3 | 1→4, +5 | 0+5=5 | 5<∞, update | d4=5 |
+| 4 | 2→5, −1 | 6−1=5 | 5<∞, update | d5=5 |
+| 5 | 3→2, −2 | 5−2=3 | 3<6, improve | d2=3 |
+| 6 | 3→5, +1 | 5+1=6 | 6<5 false | No change |
+| 7 | 4→3, −2 | 5−2=3 | 3<5, improve | d3=3 |
+| 8 | 4→6, −1 | 5−1=4 | 4<∞, update | d6=4 |
+| 9 | 5→7, +3 | 5+3=8 | 8<∞, update | d7=8 |
+| 10 | 6→7, +3 | 4+3=7 | 7<8, improve | d7=7 |
 
-### Final answer, including actual paths
+**ANSWER AFTER PASS 1:** **[0,3,3,5,5,4,7]**.
 
-| Destination | Minimum distance | One shortest route | Check |
+**Why is d2=3 when 1→2 has weight 6?** Because 1→3→2 costs **5−2=3**. The goal is the cheapest *full path*, not the cheapest one-edge cost.
+
+**Why didn't d5 immediately become 2 in pass 1?** Edge **2→5** was checked at step 4, while d2 was still 6. d2 improved to 3 **later**, at step 5. We do not secretly go backward and re-run an earlier edge within the same pass. It gets checked again during **PASS 2**.
+
+### E. SOLVE — the NEXT passes and the effect of edge order
+
+**PASS 2 starts with pass-1 distances** [0,3,3,5,5,4,7].
+
+- At edge 2→5, candidate **d2−1=3−1=2**, improve d5 from 5 to **2**.
+- At edge 3→2, candidate **d3−2=3−2=1**, improve d2 from 3 to **1**.
+- Later at edge 5→7, candidate **d5+3=2+3=5**, improve d7 from 7 to **5**.
+- **End PASS 2:** [0,1,3,5,2,4,5]. Note d5 is not yet 0 because edge 2→5 occurred **before** d2 dropped to 1 during that pass.
+
+**PASS 3 starts with** [0,1,3,5,2,4,5]:
+- Edge 2→5 now gives **1−1=0**, improving d5 2→0.
+- Edge 5→7 now gives **0+3=3**, improving d7 5→3.
+- **End PASS 3:** [0,1,3,5,0,4,3].
+
+**PASS 4, PASS 5 and PASS 6:** Every candidate fails to improve any existing shortest distance; values stay unchanged.
+
+**Complete six-pass answer table:**
+
+| After pass | d1 | d2 | d3 | d4 | d5 | d6 | d7 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Initialize | 0 | ∞ | ∞ | ∞ | ∞ | ∞ | ∞ |
+| **1** | 0 | 3 | 3 | 5 | 5 | 4 | 7 |
+| **2** | 0 | 1 | 3 | 5 | 2 | 4 | 5 |
+| **3** | 0 | 1 | 3 | 5 | 0 | 4 | **3** |
+| **4** | 0 | 1 | 3 | 5 | 0 | 4 | 3 |
+| **5** | 0 | 1 | 3 | 5 | 0 | 4 | 3 |
+| **6** | 0 | 1 | 3 | 5 | 0 | 4 | 3 |
+
+These values were independently verified by running the **ten PPT edges in their stated order**, updating distances in place. The end-of-pass vectors also match the original PPT p.79.
+
+### F. FINAL ANSWER — not just the array, but complete routes
+
+| Vertex | Shortest distance from 1 | One shortest route | Add the edge costs |
 |---|---:|---|---|
-| 1 | 0 | 1 | Source |
+| 1 | 0 | 1 | Source has zero path length |
 | 2 | **1** | 1→4→3→2 | 5−2−2=1 |
 | 3 | **3** | 1→4→3 | 5−2=3 |
 | 4 | **5** | 1→4 | 5 |
@@ -1605,15 +1666,30 @@ BellmanFord(G)
 | 6 | **4** | 1→4→6 | 5−1=4 |
 | 7 | **3** | 1→4→3→2→5→7 | 5−2−2−1+3=3 |
 
-**Negative-cycle check:** A seventh scan of all ten edges produces **no additional relaxation**. Thus no negative-weight cycle is reachable from source 1 in this graph. The original graph has negative **edges**, but does NOT have a reachable negative **cycle**.
+**Verification:** Every edge in each reported route exists in the given directed edge list. Every calculated sum equals the recorded distance. The source graph contains negative edges but not a reachable negative cycle.
 
-### Negative cycle: a distinct complete counterexample
+### G. NEGATIVE-CYCLE QUESTION — why the extra scan?
 
-**[SUPPLEMENTARY] GIVEN:** 1→2 (+1), 2→3 (−3), 3→2 (+1), source 1. The directed 2→3→2 cycle has total weight −2. Each repeated circuit makes the path cost smaller by another two units; there is no finite minimum for paths reachable through this cycle. Bellman–Ford's extra pass detects another possible improvement.
+**The professor's final ask:** After six passes, can we still improve any distance on a seventh scan of all edges?
 
-A negative edge alone is **allowed**. A reachable negative cycle is the problem. Negative cycles in completely unreachable components are not detected by a source-specific check using a finite-distance guard.
+- For this **original PPT graph**, no candidate is smaller than its existing target distance. **Answer: no reachable negative-weight cycle detected**.
+- If a reachable directed cycle had a **negative total weight**, traversing it repeatedly could drive path cost lower and lower without a finite minimum. A persistent relaxation after |V|−1 full passes signals that kind of problem.
 
-**Time:** O(V) initialization; O(VE) edge relaxations; O(E) extra cycle pass; total **O(VE)** on graphs with edges. **Source correction:** The recording suggests edges cannot outnumber vertices in a simple graph. That is false: a complete simple undirected graph has V(V−1)/2 edges. Keep the complexity in both V and E.
+**Independent counterexample (not in the original graph):** source 1 with edges 1→2 (+1), 2→3 (−3), 3→2 (+1). Cycle **2→3→2** totals **−2**; repeated trips reduce cost each time, so the extra scan detects an improvement.
+
+**A negative EDGE is not a negative CYCLE.** Bellman–Ford handles negative edges; it flags reachable negative cycles. Unreachable negative cycles are outside the source's reachable relaxation region.
+
+### H. EXAM QUESTIONS AND COMPLEXITY
+
+1. Why six passes? **Seven vertices mean at most six edges in a shortest simple path, without reachable negative cycles.**
+2. What is an edge relaxation? **Test whether dist[u]+weight(u,v) improves dist[v].**
+3. Why is d5=5 after pass 1 rather than 2? **Because edge 2→5 was visited before d2 improved in that pass.**
+4. Why are passes 4–6 unchanged? **No new cheaper paths remain in this graph.**
+5. Why doesn't the algorithm finalize visited vertices like Dijkstra? **Negative edges can produce later improvements.**
+6. Why include a seventh cycle-check scan? **To detect a reachable negative cycle if a distance can still decrease.**
+7. What is runtime? **O(VE)** because the algorithm checks E edges on each of V−1 passes plus one final scan. Storage for dist is **O(V)** beyond the input graph.
+
+**Next topics:** Matrix-chain multiplication (§5.18) and Floyd–Warshall (§5.19) are **PPT-based references**, not complete November 21 classroom worked exercises. They should be read separately, rather than as steps of this Bellman–Ford problem.
 
 ---
 
