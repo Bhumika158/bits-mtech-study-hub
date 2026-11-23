@@ -11,6 +11,9 @@ The canonical self-contained study notes are organized **by chapter**, not by sc
 
 **[Chapter 9 — Virtual Infrastructure Management, VM Provisioning and VM Migration](CHAPTER-09.md)** — October 25 lecture: Lab 1 bootstrap versus golden AMI, Xen pre-copy, 18 answered review questions; future lab topics clearly marked.
 
+
+**[Chapter 10 — Live VM Migration, QEMU Lab and Capacity Management](CHAPTER-10.md)** — November 1 lecture; demonstrated 107-to-108 QEMU transfer, Xen stages, IaC, migration rollback, full capacity sizing and 22 answered exam checks.
+
 ## How to study
 
 Read the chapter **in order**. For each question, read the full problem statement and given data, try answering first, then work through the explanation. Later lecture material on the same chapter should extend **CHAPTER-07.md** instead of creating a separate lecture note.
