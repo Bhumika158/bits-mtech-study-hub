@@ -1021,34 +1021,45 @@ MERGE(A,begin,mid,end):
 
 ---
 
-## 5.13 QuickSort — November 21 full classroom problem and exact PPT partition
+## 5.13 QuickSort — Learning unit 1: solve one full question before the next concept
 
-**[LECTURE 06, transcript pp. 1–10; UPDATED PPT pp. 57–64]** This section supersedes the earlier “introduction only” claim. The professor now completes a nine-value, last-element-pivot partition trace in class, explains recursive ranges, and analyzes balanced and unbalanced partitions.
+**[LECTURE 06: November 21 transcript pp.1–10; PPT pp.57–64.]** This is the professor's original nine-value exercise. The teaching sequence is **question → given array → goal → PPT algorithm → full trace → answer → verification**.
 
-### 5.13.1 Complete original question and source diagram
+### A. QUESTION — exactly what are we asked?
 
-**GIVEN (PPT p.58 and spoken in class):** Nine numbers with **zero-based indices**:
+**Given an unsorted array, use QuickSort with the LAST element as pivot.** Execute the first partition: state each i/j update, each swap, the pivot's final position pi and the two recursive ranges. Then identify the sorted output.
+
+**GIVEN (PPT p.58):**
 
 | Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| arr | 19 | 7 | 15 | 12 | 16 | 18 | 4 | 11 | 13 |
+| arr | 19 | 7 | 15 | 12 | 16 | 18 | 4 | 11 | **13** |
 
-**ASK:** Apply the professor's **last-element pivot** partition algorithm to the entire array, displaying changes in i and j, then identify the final position of pivot 13, the two recursive subarray index ranges, and the completely sorted output.
+So **low=0, high=8, pivot=13**. Indexing is zero-based.
 
-**What partition means:** All values at indices smaller than the final pivot index are less than or equal to pivot, all values after are greater; the two partitions are **not yet required to be internally sorted**. Unlike merge sort, the pivot may end up *anywhere*, not necessarily in the middle.
+**What are we looking for?** (1) An array with all values <=13 on the left and >13 on the right. (2) Index where 13 itself belongs. (3) Remaining left/right subproblems.
 
-### 5.13.2 PPT p.59 algorithm — same identifiers and operation order
+### B. CONCEPT — what does the algorithm accomplish?
+
+The pivot is put into its correct sorted index. At the end of the first partition the *left and right groups need not be sorted individually*. Two pointers help:
+
+- **j** scans candidates from low to high−1.
+- **i** marks the end of the processed <=pivot region. Initially i=low−1=−1 because that region is empty.
+- If arr[j]<=pivot, increment i and swap arr[i] with arr[j]; if arr[j]>pivot, leave i alone.
+- After scanning, swap pivot arr[high] with arr[i+1]. Return pi=i+1.
+
+### C. PPT ALGORITHM — p.59, identical operation order and variable names
 
 ~~~text
 partition(arr, low, high) {
     pivot <- arr[high]
-    i <- low - 1
+    i <- (low - 1)
     for j = low to high - 1 do
         if arr[j] <= pivot then
             i <- i + 1
             swap(arr[i], arr[j])
     swap(arr[i + 1], arr[high])
-    return i + 1
+    return (i + 1)
 }
 
 QuickSort(arr, low, high) {
@@ -1059,46 +1070,68 @@ QuickSort(arr, low, high) {
 }
 ~~~
 
-**This reproduces the actual slide's last-pivot algorithm**, with arrow notation transliterated into plain text. The variables low, high, pivot, i, j and pi are unchanged.
+**Interpretation:** The pivot is not scanned as a regular element (j stops at 7), and the recursive calls exclude index pi because the pivot is already correctly placed.
 
-**Read it correctly:** low=0, high=8, pivot=arr[8]=13, i=low−1=−1. The loop checks only **j=0..7**, not pivot index 8. Every time arr[j]<=13, increment i and move that element into the <=13 region. Once all j are checked, swap the pivot with arr[i+1] and return its final index.
+### D. SOLVE — trace every comparison and swap
 
-### 5.13.3 Professor's step-by-step partition — complete table
+At start i=−1. The current array changes **only** at qualifying comparisons and the final pivot swap.
 
-| j | Value tested | Condition <=13? | i after step | Array after step |
-|---|---:|---|---:|---|
-| Start | — | — | -1 | [19,7,15,12,16,18,4,11,13] |
-| 0 | 19 | No | -1 | [19,7,15,12,16,18,4,11,13] |
-| 1 | 7 | Yes; swap arr[0],arr[1] | 0 | [7,19,15,12,16,18,4,11,13] |
-| 2 | 15 | No | 0 | [7,19,15,12,16,18,4,11,13] |
-| 3 | 12 | Yes; swap arr[1],arr[3] | 1 | [7,12,15,19,16,18,4,11,13] |
-| 4 | 16 | No | 1 | [7,12,15,19,16,18,4,11,13] |
-| 5 | 18 | No | 1 | [7,12,15,19,16,18,4,11,13] |
-| 6 | 4 | Yes; swap arr[2],arr[6] | 2 | [7,12,4,19,16,18,15,11,13] |
-| 7 | 11 | Yes; swap arr[3],arr[7] | 3 | [7,12,4,11,16,18,15,19,13] |
-| Final swap | Pivot=13 | swap arr[4],arr[8] | 3 | **[7,12,4,11,13,18,15,19,16]** |
+| j | Test arr[j] <= 13? | Action | i afterward | Entire array |
+|---|---|---|---:|---|
+| Start | — | Initialize | −1 | [19,7,15,12,16,18,4,11,13] |
+| 0 | 19: No | Nothing | −1 | [19,7,15,12,16,18,4,11,13] |
+| 1 | 7: Yes | i=0; swap indices 0,1 | 0 | **[7,19,15,12,16,18,4,11,13]** |
+| 2 | 15: No | Nothing | 0 | [7,19,15,12,16,18,4,11,13] |
+| 3 | 12: Yes | i=1; swap indices 1,3 | 1 | **[7,12,15,19,16,18,4,11,13]** |
+| 4 | 16: No | Nothing | 1 | [7,12,15,19,16,18,4,11,13] |
+| 5 | 18: No | Nothing | 1 | [7,12,15,19,16,18,4,11,13] |
+| 6 | 4: Yes | i=2; swap indices 2,6 | 2 | **[7,12,4,19,16,18,15,11,13]** |
+| 7 | 11: Yes | i=3; swap indices 3,7 | 3 | **[7,12,4,11,16,18,15,19,13]** |
+| End | Pivot=13 | swap indices i+1=4 and high=8 | 3 | **[7,12,4,11,13,18,15,19,16]** |
 
-**FINAL PARTITION ANSWER:** pi=i+1=**4**. The pivot 13 now sits at index 4. The left portion at **[0..3]** is [7,12,4,11], all <13. The right portion at **[5..8]** is [18,15,19,16], all >13. **Neither portion is sorted yet.**
+The scan has placed **four** values <=13 at indices 0..3. Put 13 at index 4 by exchanging the 16 at index 4 with the pivot at index 8.
 
-**Next recursive calls, exactly as PPT:** QuickSort(arr,0,3) and QuickSort(arr,5,8). Each independently partitions again, until low>=high.
+~~~text
+After partition:
+Index:    0   1   2   3  | 4 |  5   6   7   8
+Value:    7  12   4  11  |13 | 18  15  19  16
+         <=13 group      pivot     >13 group
+~~~
 
-**Final sorted answer:** **[4,7,11,12,13,15,16,18,19]**.
+**ANSWER to first partition:** Return **pi=4**. The entire array is **NOT yet sorted**.
 
-**Verification:** All nine keys preserved exactly once; all four values before index 4 are <=13 and all four after are >13. The original input from p.58 and spoken partition from transcript pp.4–7 are consistent with this trace.
+### E. WHAT NEXT? — recursive calls and complete output
 
-### 5.13.4 Other pivot strategies from PPT, with a source-code warning
+The professor's PPT says:
+- QuickSort(arr,0,3) acts on **[7,12,4,11]**;
+- QuickSort(arr,5,8) acts on **[18,15,19,16]**.
 
-- **PPT p.59, last element:** use code above. This is the strategy actually dry-run in the November 21 recording.
-- **PPT p.60, first element:** the slide writes pivot=arr[low], i=low+1 and, on each <= comparison, increments i **before** swapping arr[i] and arr[j], then swaps arr[low] with arr[i−1]. **As printed, this can access out-of-range indices or partition incorrectly; it is not a validated runnable algorithm.** Do not silently substitute its pseudocode for the working last-pivot procedure. A corrected first-pivot variant needs a separately specified invariant and test cases.
-- **PPT p.61, random pivot:** choose randomIndex in [low,high], swap that element to arr[high], then execute the **same last-pivot partition**. Randomization changes pivot selection, not the rest of the algorithm.
+Do not send 13 into another recursive call: its position is finalized. Each side repeats partition → left call → right call until low>=high.
 
-### 5.13.5 Time complexity: why partition balance matters
+**FINAL ANSWER:** **[4,7,11,12,13,15,16,18,19]**.
 
-For each partition, scanning j takes **Theta(n)**. If each pivot produces two roughly equal regions: **T(n)=2T(n/2)+Theta(n)=Theta(n log n)**. If every pivot is an extreme and produces one n−1 region: **T(n)=T(n−1)+Theta(n)=Theta(n²)**. The latter is **not** the standard balanced Master-Theorem case; it follows from summing n+(n−1)+...+1.
+**VERIFY:** All nine original values occur once. The initial partition puts every <=13 element before pivot and >13 after. The sorted result satisfies ascending order.
 
-PPT pp.62–64 cover these two cases and list advantages (*in-place*, parallelizable partition subproblems) and disadvantages (*not stable*, pivot-dependent performance). The partition uses O(1) extra array space but recursive call stack space remains O(log n) on balanced inputs and can reach O(n) in the worst case.
+### F. WHY does complexity vary?
 
-**Quick exam checks:** Why start i at −1? Why does j stop at high−1? Does “pivot in correct place” mean the whole array is sorted? Why is pi=4 not necessarily the midpoint for arbitrary input? What are the two exact recursive index ranges?
+**Question:** Why is QuickSort fast on some inputs and slow on others? Each partition scans O(n) values, but the chosen pivot determines the recursive split.
+
+| Pivot behavior | Recurrence | Total |
+|---|---|---|
+| Roughly equal halves | T(n)=2T(n/2)+Θ(n) | **Θ(n log n)** |
+| Pivot repeatedly smallest/largest | T(n)=T(n−1)+Θ(n) | **Θ(n²)** |
+
+For an already ascending array using *last pivot*, each pivot is largest. Work approaches (n−1)+(n−2)+...+1. In-place partitioning uses O(1) extra array cells, but recursion adds O(log n) stack on balanced inputs, up to O(n) worst-case. Ordinary QuickSort is not stable.
+
+**Other PPT pivot slides:** p.60 first-pivot pseudocode has an inconsistent increment/swap order and should not be treated as a validated executable implementation; p.61 chooses a random pivot, moves it to high, then uses the same last-pivot partition. The professor's demonstrated exercise uses **p.59 last pivot**.
+
+### G. SELF-CHECK
+
+1. Why i=−1 initially? **No elements yet in the <=13 region.**
+2. Why j stops at 7? **Index 8 contains pivot, swapped only at the end.**
+3. After j=3, what changed? **i=1; arr[1] and arr[3] swapped.**
+4. What is pi? **4**, not the midpoint by definition but the correct pivot position on this dataset.
+5. Are left/right sides sorted after the first partition? **No**; they must be recursively processed.
 
 ---
 
