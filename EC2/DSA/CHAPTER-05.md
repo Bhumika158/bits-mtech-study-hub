@@ -1228,11 +1228,11 @@ int fib_tabulation(int n) {
 
 ---
 
-## 5.16 Dynamic programming — 0/1 Knapsack with the exact PPT table
+## 5.16 0/1 Knapsack DP — Learning unit 3: one complete original question
 
 **[LECTURE 06 transcript pp.14–23; PPT pp.92–94.]** The professor spends significant class time constructing the table and recovering which items were chosen. **Do not confuse this 0/1 DP example with the earlier GREEDY knapsack examples in §5.3.**
 
-### 5.16.1 The full original question: nothing hidden in a slide
+### 5.16.1 A. QUESTION AND GIVEN DATA — exactly what must be solved
 
 **GIVEN (PPT p.93):** Five indivisible items with **value** v=[1,6,18,22,28], **weight** w=[1,2,5,6,7], knapsack maximum capacity **W=11**.
 
@@ -1245,7 +1245,7 @@ int fib_tabulation(int n) {
 
 **State meaning:** P[i,j] = *highest achievable value using only the first i items, with capacity at most j*. Rows represent allowed item prefixes 0..5; columns represent all capacities 0..11, not a requirement to fill every capacity.
 
-### 5.16.2 Recurrence — WHY there are SKIP and TAKE choices (expanded, first principles)
+### 5.16.2 B. CONCEPT AND PPT ALGORITHM — why SKIP/TAKE use previous-row answers
 
 **[SOURCE: UPDATED PPT page 93, exact P[i,j] recurrence; November 21 lecture, knapsack explanation. All detailed mini-calculations below are teaching expansions of that same original problem.]**
 
@@ -1438,7 +1438,11 @@ This loop is an **implementation expansion** of the professor's recurrence; PPT 
 
 ---
 
-### 5.16.3 Full DP table — independently recomputed from PPT input
+### 5.16.3 C. SOLUTION — complete capacity table using the original five items
+
+**WHAT TO DO WITH THE TABLE:** Start at row i=0 (no items) and capacity j=0; those cells are zero. Complete row i=1 for j=1..11, then row i=2, and so on. Every cell depends on **the already completed preceding row**. When current item is too heavy, copy directly above. When it fits, compare the value directly above (SKIP) with the previous-row cell at a smaller capacity plus the current item's value (TAKE).
+
+**Why we calculate the full table:** The final requested answer is P[5,11], but it needs answers to smaller problems such as P[4,4], P[4,11], P[3,5]. We cannot safely jump straight to the last cell without establishing those dependencies.
 
 | Items available \ Capacity j | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -1451,36 +1455,23 @@ This loop is an **implementation expansion** of the professor's recurrence; PPT 
 
 **Why the extra row P[0,j]?** This is the explicit base case. The slide's classroom table commonly starts with the first item, but adding a zero row makes the recurrence directly evaluable and shows where calculations begin.
 
-### 5.16.4 Work out the cells the professor questions in class
+### 5.16.4 D. VERIFY THE TABLE — follow questions to cells, not isolated calculations
 
-**Example A: P[2,3]** (allow items 1 and 2, capacity 3):
-- Skip item 2 → P[1,3]=1.
-- Take item 2 (weight2,value6) → P[1,3−2]+6=P[1,1]+6=1+6=**7**.
-- Therefore P[2,3]=max(1,7)=**7**. This is the value of items 1 and 2 together.
+The recurrence was already explained fully in §5.16.2. Here, each check explicitly names the smaller question required by a bigger one, so a first-time reader can follow a *dependency chain*.
 
-**Example B: P[3,5]** (allow item3 w5,v18):
-- Skip: P[2,5]=7.
-- Take: P[2,0]+18=0+18=**18**.
-- P[3,5]=max(7,18)=**18**. The weight limit 5 can hold item3, but not simultaneously item1 or item2.
+**Question 1: Why P[2,3]=7?** Allow items 1–2, capacity 3. Item 2 weighs 2 and is worth 6. SKIP gives P[1,3]=1. TAKE gives P[1,1]+6=1+6=7. **Answer 7** using items 1 and 2 (weight3,value7).
 
-**Example C: P[3,8]**:
-- Skip: P[2,8]=7.
-- Take: P[2,3]+18=7+18=**25**.
-- P[3,8]=**25**, comprising items 1+2+3 (weights 1+2+5=8; values 1+6+18=25).
+**Question 2: Why P[3,5]=18?** Allow items 1–3, capacity 5. Current item 3 weighs 5, value18. SKIP gives P[2,5]=7; TAKE gives P[2,0]+18=18. **Answer 18**, take item 3 alone.
 
-**Example D: P[4,11]**:
-- Skip item4: P[3,11]=25.
-- Take item4 (w6,v22): P[3,5]+22 =18+22=**40**.
-- P[4,11]=max(25,40)=**40** (items 3 and 4).
+**Question 3: Why P[3,8]=25?** Capacity8, first three items. SKIP gives P[2,8]=7; TAKE gives P[2,3]+18=7+18=25. **Answer25**, items 1+2+3.
 
-**Example E (professor's explicit class question): P[5,11]**:
-- Skip item5: P[4,11]=**40**.
-- Take item5 (w7,v28): P[4,4]+28 =7+28=**35**.
-- P[5,11]=max(40,35)=**40**. Item5 does **not** improve the best solution.
+**Question 4: How do those earlier answers determine P[4,11]?** Item4 weighs6,value22. SKIP gives P[3,11]=25. TAKE uses **P[3,5]=18** (not P[4,5]) then adds22 =40. **Answer40**, items3+4.
 
-**Result:** **Maximum value = 40.** It is not required to use greedy value/weight ordering. Both item combinations and capacities are compared systematically.
+**Question 5: Does adding item5 improve P[5,11]?** Item5 weighs7,value28. SKIP gives P[4,11]=40. TAKE uses P[4,4]+28=7+28=35. **Answer40**; item5 is excluded.
 
-### 5.16.5 Professor's backtracking algorithm (PPT p.94) — find WHICH items
+**Conclusion to the question:** P[5,11] gives the **best possible VALUE** of **40**, but doesn't by itself identify which items formed that value. To answer the professor's second question—*which items were selected?*—continue to backtracking in §5.16.5.
+
+### 5.16.5 E. RECOVER THE ACTUAL ITEMS — PPT p.94 backtracking, step by step
 
 Start at bottom-right **(i=5,j=11)**. Compare current cell with previous row at the *same capacity*:
 - If P[i,j]==P[i−1,j], skip item i: move **up**, i←i−1.
@@ -1513,7 +1504,7 @@ return chosen
 
 **Exam traps:** Do not confuse row i with weight j. P[4,11] means *first four items*, capacity eleven. Do not use the same item twice. A higher-value individual item does not necessarily appear in the best set. Remember to check **maximum value**, not “fill the bag exactly.”
 
-### 5.16.6 DP table-building algorithm (direct implementation of p.93 recurrence)
+### 5.16.6 F. IMPLEMENTATION AND COMPLEXITY — faithful expansion of the PPT recurrence
 
 The PPT supplies the recurrence and backtracking rather than a full table-fill loop. This complete pseudocode is a **faithful implementation of that recurrence**, separately labeled instead of falsely presented as copied PPT code.
 
