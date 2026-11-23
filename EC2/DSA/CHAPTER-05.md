@@ -1185,24 +1185,198 @@ int fib_tabulation(int n) {
 
 **State meaning:** P[i,j] = *highest achievable value using only the first i items, with capacity at most j*. Rows represent allowed item prefixes 0..5; columns represent all capacities 0..11, not a requirement to fill every capacity.
 
-### 5.16.2 Recurrence — why there are always two choices
+### 5.16.2 Recurrence — WHY there are SKIP and TAKE choices (expanded, first principles)
 
-**[PPT p.93; preserves the original P[i,j], i, j and w[i] / v[i] notation.]**
+**[SOURCE: UPDATED PPT page 93, exact P[i,j] recurrence; November 21 lecture, knapsack explanation. All detailed mini-calculations below are teaching expansions of that same original problem.]**
+
+**What is the question?** You have five items. Each can be chosen **once** or not at all. Choose a combination whose total weight is **no more than 11**, while obtaining the **maximum total value**. There is no requirement to fill all 11 units of capacity.
+
+| Item number | Weight w[i] | Value v[i] |
+|---|---:|---:|
+| 1 | 1 | 1 |
+| 2 | 2 | 6 |
+| 3 | 5 | 18 |
+| 4 | 6 | 22 |
+| 5 | 7 | 28 |
+
+**First make sense of P[i,j] BEFORE reading the formula:**
+
+> **P[i,j] means: “What is the maximum total value I can obtain using ONLY the FIRST i items, with a bag that can hold AT MOST j units of weight?”**
+
+- **i is a count of items you are allowed to use**, not the item's weight or its value. Row i=3 considers only items {1,2,3}. Item 4 and item 5 do not yet exist in that smaller problem.
+- **j is capacity**, not the number of items. Column j=5 asks about a 5-unit bag; j=11 asks about an 11-unit bag.
+- **P[i,j] is a VALUE (profit), not a weight**. For example P[3,5]=18, because item 3 fits the 5-unit bag and is worth 18.
+- The table solves many small problems first. When a larger problem needs one, we **look up its already-computed answer** rather than test all combinations again.
+
+**Concrete cell meanings:**
+
+| Cell | Actual question | Answer |
+|---|---|---:|
+| P[0,11] | With zero items, how much value could I carry in a capacity-11 bag? | **0** |
+| P[1,5] | With item 1 only, what is my best value with capacity 5? | **1** |
+| P[2,3] | With items 1 and 2, what is my best value with capacity 3? | **7** |
+| P[3,5] | With items 1,2,3, what is my best value with capacity 5? | **18** |
+| P[4,11] | With items 1–4 and capacity 11, what is the best value? | **40** |
+| P[5,11] | With all five items and capacity 11, what is the best value? | **40** |
+
+#### Step 1 — What are the base cases and why are they zero?
+
+~~~text
+P[0,j] = 0 for j = 0..W
+P[i,0] = 0 for i = 0..n
+~~~
+
+- In **row 0**, you have **no items**. Even if capacity j=11, no item can be selected, so maximum value is **0**.
+- In **column 0**, the bag has **zero capacity**. All original item weights are positive, so no item fits, giving maximum value **0**.
+- These zero values give the first calculations somewhere to start. **The PPT p.93 states the recurrence; these explicit base cases are a necessary explanatory completion for implementing its table.**
+
+#### Step 2 — For each new item, ask exactly ONE yes/no question
+
+Imagine you are at cell **P[i,j]**—allowed items 1..i, capacity j. The current item is item i with weight **w[i]** and value **v[i]**.
+
+**Question: “Am I putting THIS item i in the bag?”**
+
+- **SKIP / NO**: Do not use current item i. We still have **j** total capacity and are allowed to use only the **previous i−1 items**. The best existing value is **P[i−1,j]**.
+- **TAKE / YES**: Put one copy of item i in the bag. We gain **v[i]** value, but use **w[i]** capacity. The bag now has **j−w[i]** capacity to fill from **only earlier items 1..i−1**. The total candidate value is **P[i−1,j−w[i]] + v[i]**.
+
+There are two *conceptual* choices. **If item i is too heavy (w[i]>j), TAKE is impossible**, so in that particular cell only SKIP is feasible. Do **not** evaluate the take expression with a negative capacity.
+
+#### Step 3 — PPT page 93 formula, now with meaning attached to every term
 
 ~~~text
 P[0,j] = 0 for j = 0..W
 P[i,0] = 0 for i = 0..n
 
 if w[i] > j:
-    P[i,j] = P[i-1,j]                     # item too heavy, MUST skip
+    P[i,j] = P[i-1,j]                     # item too heavy -> SKIP
 else:
     P[i,j] = max(
-       P[i-1,j],                          # SKIP item i
-       P[i-1,j-w[i]] + v[i]              # TAKE item i once
+        P[i-1,j],                         # SKIP: old best, same capacity
+        P[i-1,j-w[i]] + v[i]             # TAKE: prior items, smaller capacity, plus item value
     )
 ~~~
 
-**Why previous row in both choices?** Once item i is considered, it cannot be taken again. The *take* option uses P[i−1,remaining capacity] so only earlier items can fill the remaining space. Using P[i,j−w[i]] instead would allow repeating item i (unbounded knapsack), a **different problem**.
+| Part of the formula | What it tells you |
+|---|---|
+| **i** | Which current item number is being processed (1 to n) |
+| **j** | Capacity available in the smaller problem being solved |
+| **w[i]** | Weight of the current item |
+| **v[i]** | Value/profit of the current item |
+| **i−1** | Only earlier items are available (item i cannot be picked again) |
+| **j−w[i]** | Capacity remaining AFTER taking item i |
+| **P[i−1,j]** | Best possible answer if you SKIP item i |
+| **P[i−1,j−w[i]]+v[i]** | Best possible answer if you TAKE item i once |
+| **max(...)** | Compare the two feasible answers and save whichever has higher VALUE |
+
+#### Step 4 — Calculate an easy cell P[2,3] before a difficult one
+
+**Question:** Among item 1=(weight1,value1) and item 2=(weight2,value6), what is the highest value with capacity j=3?
+
+We are processing item **i=2**, so **w[2]=2**, **v[2]=6**. The item fits because **2<=3**.
+
+1. **SKIP item 2**: we are left with item 1 only and capacity 3. The table already says **P[1,3]=1**.
+2. **TAKE item 2**: its weight uses 2 of the 3 capacity; **remaining capacity 3−2=1**. Ask the already solved smaller question **P[1,1]=1** (item 1 fits there). Add the value of item 2: **P[1,1]+v[2]=1+6=7**.
+3. Compare **max(1,7)=7**. So write **P[2,3]=7**.
+
+**Verify with actual items:** Take item 1 (weight1,value1) and item 2 (weight2,value6). Total weight **1+2=3**, total value **1+6=7**. This is why **TAKE uses the previous row at a reduced capacity**, then adds the current item's value.
+
+#### Step 5 — Understand when TAKE is not allowed: P[3,4]
+
+**Question:** With items 1,2,3 available and bag capacity 4, what is the best value?
+
+Current item 3 weighs **5**, which is **more than j=4**. Taking it would exceed capacity, so there is **no feasible TAKE option**.
+
+~~~text
+w[3] = 5 > j = 4
+P[3,4] = P[2,4] = 7
+~~~
+
+The earlier items 1 and 2 give value 1+6=7 and weight 1+2=3. Leaving 1 capacity unused is allowed. **Never compute P[2,4−5], because negative capacity −1 is not a valid DP column.**
+
+#### Step 6 — The professor's major example: P[4,11]
+
+**Question:** Using **items 1–4**, capacity **11**, should we include item **4** (weight6,value22)?
+
+**Choice A — SKIP item 4.**
+- Do not take item 4, so earlier items {1,2,3} may use the whole 11 capacity.
+- Look up **P[3,11]=25**. This comes from items 1+2+3 (weight1+2+5=8, value1+6+18=25).
+- **SKIP candidate = 25**.
+
+**Choice B — TAKE item 4.**
+- Reserve **6** of the 11 capacity for item 4. Now **11−6=5** capacity remains.
+- Which earlier items can give the best value within 5 capacity? Look up **P[3,5]=18**. That is **item 3** (weight5,value18).
+- Add the current item's value **v[4]=22**. **TAKE candidate = 18+22=40**.
+
+**Comparison:**
+
+~~~text
+P[4,11] = max(P[3,11], P[3,11-6]+22)
+        = max(P[3,11], P[3,5]+22)
+        = max(25, 18+22)
+        = max(25, 40)
+        = 40
+~~~
+
+**Final P[4,11]=40.** The combination is items **3 and 4**: weight **5+6=11**, value **18+22=40**.
+
+**Think about the precise role of the lookup:** P[3,5] already contains the best possible answer from the first 3 items for a 5-capacity bag. We do not need to recompute all combinations of items 1,2,3 at this step.
+
+#### Step 7 — A subtle but vital example: why P[5,11] is still 40
+
+**Question:** Now allow all five items. Current item 5 has weight7,value28. Is including it better than the best answer already found?
+
+- **SKIP item 5** → P[4,11] = **40**.
+- **TAKE item 5** → remaining capacity **11−7=4**; from items 1–4, P[4,4]=**7** (items 1+2). Add item 5's value 28 → **7+28=35**.
+- Therefore **P[5,11]=max(40,35)=40**.
+
+**Meaning:** The new item is individually worth more than item 4, but choosing it **does not improve the global combination**. The DP table keeps the earlier best value **40**. This is why “take the highest-value individual item” is not generally a correct 0/1 knapsack strategy.
+
+#### Step 8 — WHY does i−1 appear in BOTH options?
+
+This is the most important 0/1 restriction:
+
+**If you SKIP item i**, you leave only items 1..i−1 available: **P[i−1,j]**.
+
+**If you TAKE item i**, you must not take it again. The residual capacity is **j−w[i]**, but you must fill that remaining capacity from **items 1..i−1**, not from items 1..i. That is **P[i−1,j−w[i]]+v[i]**.
+
+**What would go wrong if the formula used P[i,j−w[i]] instead?** The same row i would still allow item i in the residual problem. After taking item i, the algorithm could take it *again*, violating the rule that only one copy exists. That is a form of **unbounded knapsack**, a distinct optimization problem.
+
+**Mini-example:** Only one available item, weight2,value6; capacity4.
+- Correct **0/1** solution: item can be taken **once**, total value **6**; 2 capacity remains unused.
+- A **repeatable/unbounded** version may take two copies (2+2=4), total value **12**.
+- Using previous-row **i−1** is what forbids that second copy.
+
+#### Step 9 — How the table is filled in practice
+
+**PPT operation order, implemented explicitly:** Initialize row 0 and column 0 to zero. Visit items i=1,2,3,4,5 in sequence. Within each row, visit capacities j=1 to 11. In each cell, use the appropriate formula above, referring only to values in **the previous row**, which is already complete.
+
+~~~text
+for i = 1 to 5:                      # items 1..5
+    for j = 1 to 11:                 # capacities 1..11
+        if w[i] > j:
+            P[i,j] = P[i-1,j]
+        else:
+            skip = P[i-1,j]
+            take = P[i-1,j-w[i]] + v[i]
+            P[i,j] = max(skip,take)
+~~~
+
+This loop is an **implementation expansion** of the professor's recurrence; PPT p.93 prints the recurrence, not this particular loop.
+
+**After calculating all cells**, the bottom-right **P[5,11]** contains the final maximum value **40**. To identify WHICH items produce 40, use the backtracking procedure in §5.16.5: compare each cell with the one directly above, skip on equality, or select the item and subtract its weight before moving up.
+
+#### Test yourself before proceeding to the full table in §5.16.3
+
+1. What does P[3,7] mean? **Answer:** Best value using items 1,2,3 with capacity at most 7.
+2. What is P[3,7]? **Answer:** 24, taking items 2 and 3 (weight 2+5=7; value 6+18=24).
+3. Why is P[3,4] not allowed to take item 3? **Answer:** Item 3 weighs 5; capacity 4 is too small.
+4. What does P[3,5]=18 signify in the P[4,11] TAKE branch? **Answer:** Best value available from **earlier items** within the **5 capacity left after reserving item 4**.
+5. Is P[5,11]=40 a weight or a value? **Answer:** It is a **maximum value**; the selected combination weighs 11.
+6. Why can't we use P[4,11−6] when taking item 4? **Answer:** Row 4 could allow item 4 to appear again in the residual problem; use **P[3,5]** to enforce at most one of each item.
+
+**Exam memory aid:** **SKIP = go UP one row, keep same column**. **TAKE = go UP one row, move LEFT by current item's weight, then ADD its value**. **IF TOO HEAVY = SKIP ONLY**.
+
+---
 
 ### 5.16.3 Full DP table — independently recomputed from PPT input
 
