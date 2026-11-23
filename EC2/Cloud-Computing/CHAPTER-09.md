@@ -163,7 +163,7 @@ The script launches an Ubuntu 24.04 **t3a.micro** instance, opens HTTP port 80, 
 ./demo1_image_provisioning.sh step2
 ~~~
 
-A running instance has an EBS root disk. The script captures a snapshot, then produces an AMI referring to it. The manual notes the lab account may block the convenience action CreateImage, in which case the script falls back to **CreateSnapshot → RegisterImage**. The instructor showed **zg527-demo1-golden** as the resulting image.
+A running instance has an EBS root disk. The script captures a snapshot, then produces an AMI referring to it. The lab manual discusses a possible snapshot/register-image workaround, **but the uploaded actual `demo1_image_provisioning.sh` contains no such fallback**. It directly uses `aws ec2 create-image --no-reboot`, then waits for the AMI to become available. If the BITS account denies `CreateImage`, this particular script can fail without modification. The instructor showed **zg527-demo1-golden** as the resulting image.
 
 **What is captured?** Installed nginx, website files and other *disk contents*. **Not** running RAM/CPU state. Snapshotting a busy database without application consistency controls is risky.
 
@@ -365,3 +365,39 @@ The lab manual describes **six** exercises across planned Sessions 10–13. This
 **Vagrant FYI:** The professor briefly mentioned Vagrant as a command-line tool for reproducible developer VMs. He explicitly did not treat it as the main practical path.
 
 **Accuracy and verification boundaries:** The uploaded PPT is a **full future-course deck**, not an attendance record. Timing and IP values from the live recording are identified as such; other manual outputs are illustrative. The instructor's ZIP containing scripts was not uploaded. No AWS credentials, live lab execution, charge, or successful cleanup are claimed for this authored chapter.
+
+
+## 9. Actual instructor scripts ZIP: verified Lab 1 source review (uploaded later)
+
+**New primary code source:** `VM_Prov_Scripts.zip` (8 files, dated 24 October 2026). The following is verified against `demo1_image_provisioning.sh`, not guessed from the manual. This section supersedes any inconsistent earlier reference to a built-in snapshot/register-image fallback.
+
+### What the actual script does (function-by-function)
+
+| Source function | Observed implementation | Why it matters |
+|---|---|---|
+| `find_ami()` | Looks up a suitable Ubuntu AMI via AWS CLI | Do not assume a hardcoded AMI ID works everywhere |
+| `ensure_sg()` | Creates/records a security group and HTTP access rules | Firewall configuration is part of deployment, not nginx |
+| `launch()` | Calls `aws ec2 run-instances` and optionally attaches user-data | Both A and B use a common launch helper |
+| `step1()` | Creates nginx user-data, starts A, waits for HTTP 200 and stores A's timing | “Running” VM is not equivalent to ready web app |
+| `step2()` | Calls `aws ec2 create-image --no-reboot`, saves AMI ID, waits `image-available` | **No manual snapshot/register-image fallback in this ZIP** |
+| `step3()` | Starts B from saved AMI **without user-data**, waits for HTTP 200 | Demonstrates reusing preconfigured disk and stale A hostname |
+| `compare()` | Prints recorded A/B seconds | Measures launch to HTTP 200, not strictly kernel boot duration |
+| `cleanup()` | Terminates both instances, deregisters AMI, deletes associated snapshots/security group | Prevents continued resource charges; verify actual AWS outcomes |
+
+### Why the --no-reboot flag matters
+
+The actual AMI creation call passes `--no-reboot`. AWS does not perform a normal guest shutdown to quiesce all application writes before imaging. The script explicitly warns that the resulting image is **crash-consistent**, not guaranteed application-consistent. This is acceptable for illustrating a simple nginx page but should not be treated as a production database backup procedure.
+
+### Exact control commands in the uploaded file
+
+~~~bash
+./demo1_image_provisioning.sh step1
+./demo1_image_provisioning.sh step2
+./demo1_image_provisioning.sh step3
+./demo1_image_provisioning.sh compare
+./demo1_image_provisioning.sh cleanup
+~~~
+
+There is also an `all` branch that runs `step1; step2; step3; compare` sequentially; it does **not** run `cleanup` automatically. A learner using `all` must still run cleanup separately and verify cloud resources are gone.
+
+**Source integrity:** We inspected the scripts as text; we did **not** execute AWS commands. Preserve the actual script as a separate attachment/reference if execution or further line-by-line source review is needed. The ZIP itself should not be treated as proof of successful cleanup or specific launch times.
