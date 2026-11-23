@@ -19,9 +19,9 @@
 3. **5.8–5.9:** Shortest paths with Dijkstra and complete task scheduling
 4. **5.10–5.12:** Divide and conquer, IntegerMultiply, and merge sort
 5. **5.13:** QuickSort — the original November 21 class's pivot-13 walkthrough
-6. **5.15–5.17:** Dynamic programming, Fibonacci, 0/1 knapsack DP and Bellman–Ford
-7. **5.18–5.20:** Matrix-chain, Floyd–Warshall, and original expanded PPT algorithms (slide-only extensions labeled)
-8. **5.21:** Exam revision and source-correction ledger
+6. **5.14–5.16:** Dynamic programming, Fibonacci, 0/1 knapsack DP and Bellman–Ford
+7. **5.17–5.19:** Matrix-chain, Floyd–Warshall, and original expanded PPT algorithms (slide-only extensions labeled)
+8. **5.20:** Exam revision and source-correction ledger
 
 ---
 
@@ -1135,7 +1135,7 @@ For an already ascending array using *last pivot*, each pivot is largest. Work a
 
 ---
 
-## 5.15 Dynamic programming — Learning unit 2: why store earlier answers?
+## 5.14 Dynamic programming — Learning unit 2: why store earlier answers?
 
 **[November 21 lecture transcript and PPT pp.65–72.]** QuickSort divided the array into separate regions. Now the professor asks: **What if two branches ask us to solve the SAME smaller problem over and over?**
 
@@ -1228,11 +1228,11 @@ int fib_tabulation(int n) {
 
 ---
 
-## 5.16 0/1 Knapsack DP — Learning unit 3: one complete original question
+## 5.15 0/1 Knapsack DP — Learning unit 3: one complete original question
 
 **[LECTURE 06 transcript pp.14–23; PPT pp.92–94.]** The professor spends significant class time constructing the table and recovering which items were chosen. **Do not confuse this 0/1 DP example with the earlier GREEDY knapsack examples in §5.3.**
 
-### 5.16.1 A. QUESTION AND GIVEN DATA — exactly what must be solved
+### 5.15.1 A. QUESTION AND GIVEN DATA — exactly what must be solved
 
 **GIVEN (PPT p.93):** Five indivisible items with **value** v=[1,6,18,22,28], **weight** w=[1,2,5,6,7], knapsack maximum capacity **W=11**.
 
@@ -1245,7 +1245,7 @@ int fib_tabulation(int n) {
 
 **State meaning:** P[i,j] = *highest achievable value using only the first i items, with capacity at most j*. Rows represent allowed item prefixes 0..5; columns represent all capacities 0..11, not a requirement to fill every capacity.
 
-### 5.16.2 B. CONCEPT AND PPT ALGORITHM — why SKIP/TAKE use previous-row answers
+### 5.15.2 B. CONCEPT AND PPT ALGORITHM — why SKIP/TAKE use previous-row answers
 
 **[SOURCE: UPDATED PPT page 93, exact P[i,j] recurrence; November 21 lecture, knapsack explanation. All detailed mini-calculations below are teaching expansions of that same original problem.]**
 
@@ -1423,9 +1423,9 @@ for i = 1 to 5:                      # items 1..5
 
 This loop is an **implementation expansion** of the professor's recurrence; PPT p.93 prints the recurrence, not this particular loop.
 
-**After calculating all cells**, the bottom-right **P[5,11]** contains the final maximum value **40**. To identify WHICH items produce 40, use the backtracking procedure in §5.16.5: compare each cell with the one directly above, skip on equality, or select the item and subtract its weight before moving up.
+**After calculating all cells**, the bottom-right **P[5,11]** contains the final maximum value **40**. To identify WHICH items produce 40, use the backtracking procedure in §5.15.5: compare each cell with the one directly above, skip on equality, or select the item and subtract its weight before moving up.
 
-#### Test yourself before proceeding to the full table in §5.16.3
+#### Test yourself before proceeding to the full table in §5.15.3
 
 1. What does P[3,7] mean? **Answer:** Best value using items 1,2,3 with capacity at most 7.
 2. What is P[3,7]? **Answer:** 24, taking items 2 and 3 (weight 2+5=7; value 6+18=24).
@@ -1438,7 +1438,7 @@ This loop is an **implementation expansion** of the professor's recurrence; PPT 
 
 ---
 
-### 5.16.3 C. SOLUTION — complete capacity table using the original five items
+### 5.15.3 C. SOLUTION — complete capacity table using the original five items
 
 **WHAT TO DO WITH THE TABLE:** Start at row i=0 (no items) and capacity j=0; those cells are zero. Complete row i=1 for j=1..11, then row i=2, and so on. Every cell depends on **the already completed preceding row**. When current item is too heavy, copy directly above. When it fits, compare the value directly above (SKIP) with the previous-row cell at a smaller capacity plus the current item's value (TAKE).
 
@@ -1455,9 +1455,9 @@ This loop is an **implementation expansion** of the professor's recurrence; PPT 
 
 **Why the extra row P[0,j]?** This is the explicit base case. The slide's classroom table commonly starts with the first item, but adding a zero row makes the recurrence directly evaluable and shows where calculations begin.
 
-### 5.16.4 D. VERIFY THE TABLE — follow questions to cells, not isolated calculations
+### 5.15.4 D. VERIFY THE TABLE — follow questions to cells, not isolated calculations
 
-The recurrence was already explained fully in §5.16.2. Here, each check explicitly names the smaller question required by a bigger one, so a first-time reader can follow a *dependency chain*.
+The recurrence was already explained fully in §5.15.2. Here, each check explicitly names the smaller question required by a bigger one, so a first-time reader can follow a *dependency chain*.
 
 **Question 1: Why P[2,3]=7?** Allow items 1–2, capacity 3. Item 2 weighs 2 and is worth 6. SKIP gives P[1,3]=1. TAKE gives P[1,1]+6=1+6=7. **Answer 7** using items 1 and 2 (weight3,value7).
 
@@ -1469,9 +1469,9 @@ The recurrence was already explained fully in §5.16.2. Here, each check explici
 
 **Question 5: Does adding item5 improve P[5,11]?** Item5 weighs7,value28. SKIP gives P[4,11]=40. TAKE uses P[4,4]+28=7+28=35. **Answer40**; item5 is excluded.
 
-**Conclusion to the question:** P[5,11] gives the **best possible VALUE** of **40**, but doesn't by itself identify which items formed that value. To answer the professor's second question—*which items were selected?*—continue to backtracking in §5.16.5.
+**Conclusion to the question:** P[5,11] gives the **best possible VALUE** of **40**, but doesn't by itself identify which items formed that value. To answer the professor's second question—*which items were selected?*—continue to backtracking in §5.15.5.
 
-### 5.16.5 E. RECOVER THE ACTUAL ITEMS — PPT p.94 backtracking, step by step
+### 5.15.5 E. RECOVER THE ACTUAL ITEMS — PPT p.94 backtracking, step by step
 
 Start at bottom-right **(i=5,j=11)**. Compare current cell with previous row at the *same capacity*:
 - If P[i,j]==P[i−1,j], skip item i: move **up**, i←i−1.
@@ -1504,7 +1504,7 @@ return chosen
 
 **Exam traps:** Do not confuse row i with weight j. P[4,11] means *first four items*, capacity eleven. Do not use the same item twice. A higher-value individual item does not necessarily appear in the best set. Remember to check **maximum value**, not “fill the bag exactly.”
 
-### 5.16.6 F. IMPLEMENTATION AND COMPLEXITY — faithful expansion of the PPT recurrence
+### 5.15.6 F. IMPLEMENTATION AND COMPLEXITY — faithful expansion of the PPT recurrence
 
 The PPT supplies the recurrence and backtracking rather than a full table-fill loop. This complete pseudocode is a **faithful implementation of that recurrence**, separately labeled instead of falsely presented as copied PPT code.
 
@@ -1524,7 +1524,7 @@ DP_01_KNAPSACK(w,v,n,W):
 
 ---
 
-## 5.17 Bellman–Ford — Learning unit 4: solve a graph with negative edges
+## 5.16 Bellman–Ford — Learning unit 4: solve a graph with negative edges
 
 **[Original November 21 lecture; updated PPT pp.77–81.]** This is a separate algorithm from Dijkstra, not a continuation of the knapsack calculation. Read the original graph and question before the recurrence-style relaxations.
 
@@ -1689,11 +1689,11 @@ These values were independently verified by running the **ten PPT edges in their
 6. Why include a seventh cycle-check scan? **To detect a reachable negative cycle if a distance can still decrease.**
 7. What is runtime? **O(VE)** because the algorithm checks E edges on each of V−1 passes plus one final scan. Storage for dist is **O(V)** beyond the input graph.
 
-**Next topics:** Matrix-chain multiplication (§5.18) and Floyd–Warshall (§5.19) are **PPT-based references**, not complete November 21 classroom worked exercises. They should be read separately, rather than as steps of this Bellman–Ford problem.
+**Next topics:** Matrix-chain multiplication (§5.17) and Floyd–Warshall (§5.18) are **PPT-based references**, not complete November 21 classroom worked exercises. They should be read separately, rather than as steps of this Bellman–Ford problem.
 
 ---
 
-## 5.18 PPT reference, not demonstrated November 21 — Matrix-chain multiplication
+## 5.17 PPT reference, not demonstrated November 21 — Matrix-chain multiplication
 
 **[UPDATED PPT pp.73–76.]** The transcript does not contain the detailed matrix-chain calculation. This is a fully specified **PPT-based study example**, kept separate from what was narrated.
 
@@ -1727,7 +1727,7 @@ C[i,j] = min over k=i..j-1 of:
 
 ---
 
-## 5.19 PPT reference — Floyd–Warshall, the actual all-pairs method
+## 5.18 PPT reference — Floyd–Warshall, the actual all-pairs method
 
 **[UPDATED PPT pp.82–91.]** The November 21 transcript works on **Bellman–Ford**; it does not finish a Floyd–Warshall all-pairs matrix. This is a separately marked **slide-based extension**.
 
@@ -1753,7 +1753,7 @@ for k = 1 to |V|:
 
 ---
 
-## 5.20 Updated PPT algorithm cross-reference — exact source slides restored
+## 5.19 Updated PPT algorithm cross-reference — exact source slides restored
 
 ### IntegerMultiply — PPT p.49
 
@@ -1829,7 +1829,7 @@ Merge(arr, beg, mid, end)
 
 ---
 
-## 5.21 Exam practice and source accuracy
+## 5.20 Exam practice and source accuracy
 
 ### November 21 self-test — Q26–Q40, with complete answers
 
@@ -1891,7 +1891,7 @@ A negative edge is allowed in Bellman–Ford; it may represent an incentive/reba
 
 **Q40. Which newly supplied topics were PPT-only rather than worked through in November 21's recording?**
 
-**Matrix-chain multiplication (pp.73–76)** and **Floyd–Warshall all-pairs shortest paths (pp.82–91)** are present in the expanded PPT, but not fully developed in the supplied November 21 transcript. Their examples in §§5.18–5.19 are marked **PPT references**, not as completed classroom dry runs.
+**Matrix-chain multiplication (pp.73–76)** and **Floyd–Warshall all-pairs shortest paths (pp.82–91)** are present in the expanded PPT, but not fully developed in the supplied November 21 transcript. Their examples in §§5.17–5.18 are marked **PPT references**, not as completed classroom dry runs.
 
 ---
 
@@ -2016,4 +2016,4 @@ With the Lomuto scheme, array becomes **[1,5,8,9,10,7]**, pivot 5 is fixed at in
 
 **Source issues to recognize rather than memorize:** PPT p.13 calls a 160-value 0/1 selection optimal although value 240 is achievable; p.17 contradicts itself on increasing/decreasing weight; p.31 calls a nine-edge graph eight edges; p.60's first-pivot QuickSort code is not a correct general implementation; p.69 Fibonacci tabulation has inconsistent control flow; p.75 contains an inconsistent matrix dimension term.
 
-**What to study next:** First revise §5.13 and §§5.15–5.17 (the November 21 lecture). Then use §§5.18–5.20 for separate PPT reference problems. Every original question has supplied inputs, algorithms, step-by-step answers and verification. Next lecture material should append to this same master chapter file.
+**What to study next:** First revise §5.13 and §§5.14–5.16 (the November 21 lecture). Then use §§5.17–5.19 for separate PPT reference problems. Every original question has supplied inputs, algorithms, step-by-step answers and verification. Next lecture material should append to this same master chapter file.
