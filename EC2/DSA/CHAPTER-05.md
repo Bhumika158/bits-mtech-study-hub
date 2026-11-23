@@ -1135,15 +1135,17 @@ For an already ascending array using *last pivot*, each pivot is largest. Work a
 
 ---
 
-## 5.15 Dynamic programming — taught November 21 (PPT pp.65–72)
+## 5.15 Dynamic programming — Learning unit 2: why store earlier answers?
 
-**[LECTURE 06, transcript pp.10–14; PPT pp.65–72.]** This is a NEW lecture topic, not merely a later heading. The professor explains overlapping subproblems using Fibonacci before introducing the 0/1 knapsack table.
+**[November 21 lecture transcript and PPT pp.65–72.]** QuickSort divided the array into separate regions. Now the professor asks: **What if two branches ask us to solve the SAME smaller problem over and over?**
 
-### 5.15.1 First understand the ask: why calculate a result more than once?
+### A. QUESTION — the professor's exact PPT example
 
-**QUESTION:** Compute **Fib(5)** where Fib(0)=0, Fib(1)=1 and Fib(n)=Fib(n−1)+Fib(n−2). Show the repeated work of ordinary recursion and how a stored table prevents it.
+**GIVEN (PPT p.68):** Fib(0)=0; Fib(1)=1; and for n>=2, Fib(n)=Fib(n-2)+Fib(n-1).
 
-**PPT p.68 initial recursive algorithm:**
+**ASK:** Compute **Fib(5)** using ordinary recursion. Draw the complete call tree, identify repeated work, then show how storing answers avoids recomputation.
+
+**PPT p.68's original recursive implementation:**
 
 ~~~c
 int fib(int n) {
@@ -1152,30 +1154,40 @@ int fib(int n) {
 }
 ~~~
 
-**Trace as a call hierarchy (same overlapping-subproblem idea as PPT p.68):**
+### B. CONCEPT — why dynamic programming is useful
+
+**Overlapping subproblems** means a larger problem requests the **same smaller problem more than once**. For example Fib(5) needs Fib(3) directly and also inside Fib(4). Naive recursion solves it twice; it also solves Fib(2) repeatedly.
+
+**DP principle:** The result for a given state does not change. Calculate it **once**, save it and reuse it whenever the same state appears. There are two familiar approaches: **memoization** (save during top-down recursion) and **tabulation** (compute needed smaller values bottom-up).
+
+### C. TRACE — complete naive recursive call tree in PPT's evaluation order
 
 ~~~text
-Fib(5) = Fib(4) + Fib(3)
-        Fib(4) = Fib(3) + Fib(2)
-                 Fib(3) = Fib(2) + Fib(1)
-                 Fib(2) = Fib(1) + Fib(0)
-        Fib(3) = Fib(2) + Fib(1)   <-- recomputed
-                 Fib(2) = Fib(1) + Fib(0) <-- recomputed
+Fib(5)
+├── Fib(3)
+│   ├── Fib(1) = 1
+│   └── Fib(2)
+│       ├── Fib(0) = 0
+│       └── Fib(1) = 1
+└── Fib(4)
+    ├── Fib(2)            <-- repeated
+    │   ├── Fib(0)
+    │   └── Fib(1)
+    └── Fib(3)            <-- repeated
+        ├── Fib(1)
+        └── Fib(2)        <-- repeated again
 ~~~
 
-With no caching, Fib(3), Fib(2) and Fib(1) are solved repeatedly. **The overlapping subproblems are identical Fibonacci indices.** For this example: F0=0, F1=1, F2=1, F3=2, F4=3, F5=**5**.
+This branch order matches the PPT's fib(n-2), then fib(n-1). The final arithmetic is Fib(2)=1, Fib(3)=2, Fib(4)=3 and **Fib(5)=5**.
 
-### 5.15.2 Memoization versus tabulation
+### D. PPT p.69 bottom-up idea and complete table
 
-- **Memoization (top-down):** Keep recursion, but before calculating Fib(n) check whether it is already saved; if saved, return its stored answer.
-- **Tabulation (bottom-up):** Initialize F[0] and F[1], then fill F[2],F[3]...F[n] once in increasing order. Each entry uses the prior two computed values.
-
-**PPT p.69 displays an array-based loop inside a function named fib; the indentation/base-case arrangement is inconsistent as printed.** This is a *corrected executable version of that slide's intended bottom-up algorithm*, not a verbatim transcription:
+The PPT suggests storing answers in array F: initialize F[0]=0 and F[1]=1, then use F[i]=F[i-2]+F[i-1]. Its printed C snippet lacks a clear array declaration/control block. This is an **explicitly corrected implementation of the same PPT idea**, not a claim that the slide's code is executable without repair:
 
 ~~~c
 int fib_tabulation(int n) {
     if (n <= 1) return n;
-    int F[n+1];
+    int F[n + 1];
     F[0] = 0;
     F[1] = 1;
     for (int i = 2; i <= n; i++)
@@ -1184,20 +1196,35 @@ int fib_tabulation(int n) {
 }
 ~~~
 
-**Tabulation question and worked table:**
-
-| i | Formula | F[i] |
+| Step i | Formula / reason | Saved F[i] |
 |---|---|---:|
-| 0 | base case | 0 |
-| 1 | base case | 1 |
-| 2 | F[0]+F[1] | 1 |
-| 3 | F[1]+F[2] | 2 |
-| 4 | F[2]+F[3] | 3 |
-| 5 | F[3]+F[4] | **5** |
+| 0 | Base case | 0 |
+| 1 | Base case | 1 |
+| 2 | F[0]+F[1] = 0+1 | 1 |
+| 3 | F[1]+F[2] = 1+1 | 2 |
+| 4 | F[2]+F[3] = 1+2 | 3 |
+| 5 | F[3]+F[4] = 2+3 | **5** |
 
-**Final answer: Fib(5)=5.** This table uses **O(n)** time and O(n) saved entries, versus exponential repeated work in naive recursion. Constant-space computation is possible with only two previous values but was not the focus of this slide.
+**ANSWER:** Fib(5)=**5**. This DP version computes each index only once, taking **O(n)** time and **O(n)** memory. Naive Fibonacci recursion recomputes subproblems exponentially often.
 
-**Compare the paradigms from the professor's discussion (PPT pp.71–72):** Greedy commits to a locally selected choice; classical divide-and-conquer splits into smaller largely independent recursive problems and combines; DP explicitly **reuses previously solved overlapping subproblems**. **Important precision beyond the slide:** DP is not necessarily always globally optimal merely because it uses a table; optimality still depends on defining a correct recurrence, constraints, and base cases. Memoization is top-down while tabulation is bottom-up, so DP is not exclusively bottom-up.
+### E. Compare methods and make the transition to knapsack
+
+| Method | How it works | What makes it different? |
+|---|---|---|
+| Divide and conquer | Divide into smaller problems, solve and combine | Does not necessarily reuse overlapping states |
+| DP memoization | Recursively solve an unseen state, then save its answer | Top-down cache |
+| DP tabulation | Compute base cases first, then fill states in dependency order | Bottom-up table |
+| Greedy | Commit to a locally preferred feasible choice | May or may not be globally optimal depending on the problem |
+
+**Connection to next problem:** Fibonacci's state needs only one input index (F[i]). Knapsack's state needs **two inputs**: item prefix **i** and bag capacity **j**, written P[i,j]. The professor's core insight is exactly the same: save solutions of smaller states so larger states can reuse them.
+
+### F. SELF-CHECK
+
+1. What is the exact original ask? **Compute Fib(5), find repeated recursive work and remove it by storing results.**
+2. Which state repeats? **Fib(3), Fib(2) and others.**
+3. What is the base case? **Fib(0)=0, Fib(1)=1.**
+4. What do we store? **The result for each Fibonacci index.**
+5. Is tabulation the only DP form? **No; memoization is also DP.**
 
 ---
 
