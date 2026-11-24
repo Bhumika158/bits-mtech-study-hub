@@ -72,7 +72,75 @@ A **workload** is a unit of software/application work requiring processing, time
 
 These teaching modes should not be conflated precisely with AWS price models. **On-Demand**, **Spot** and **On-Demand Capacity Reservations** have specific separate conditions; Spot can be interrupted.
 
-**Four-node lease exercise:** lecturer discussed existing L1–L4 and incoming L5/L6 (arrival, duration, preemptible). The transcript does not contain an unambiguous complete table, so no unique allocation is invented. **Exam method:** draw node timelines, determine current occupancy at each new lease start, check resource count and preemption flags, use free hosts first, then allowed preemption. State assumptions before deciding acceptance or deferral.
+### Four-node lease scheduling — FULL original PPT problem and worked analysis [PPT PDF p.118; Lecture ~1:17]
+
+**Original slide question (all values transcribed from PDF page 118):** A cloud provider has a **four-node cluster** to accept workloads. A lease is described by **start time**, **duration** and whether it is **pre-emptable**. The service provider has L1–L4 allocated to the indicated nodes. Two new workloads **L5 and L6** arrive. Decide whether each can be accepted, whether anything must be preempted, and what assumptions the answer depends on.
+
+| Node | Existing lease | Start | Duration | Preemptible? | Expected occupied interval if "now" = 1 PM |
+|---|---|---|---|---|---|
+| Node 1 | L1 | 1:00 PM | 1 hour | **Yes** | 1–2 PM |
+| Node 2 | L2 | 1:30 PM | 1 hour | **No** | 1:30–2:30 PM |
+| Node 3 | L3 | 1:00 PM | 3 hours | **No** | 1–4 PM |
+| Node 4 | L4 | **Now** | 2 hours | **No** | 1–3 PM |
+| Unassigned | **L5** | **Now** | 1 hour | **No** | Requests 1–2 PM |
+| Unassigned | **L6** | **1:30 PM** | 2 hours | **Yes** | Requests 1:30–3:30 PM |
+
+**What the PPT does and does not specify:** It lists the lease attributes, but **does not supply a full scheduling policy, priority order, preemption/restore policy, or an explicit numerical value for "now."** The professor spoke of taking **now ≈ 1 PM** in this discussion. For an exam-style evaluation below we assume **now = 1:00 PM**, each lease requires one whole node, existing **non-preemptible** reservations must be honoured, and preemption of L1 is *permitted* but requires a chosen policy.
+
+#### Step 1: First draw the commitments before admitting L5 or L6
+
+~~~text
+Time             1:00       1:30       2:00       2:30       3:00       3:30       4:00
+Node 1 / L1      [====================]                               1–2 PM, can preempt
+Node 2 / L2                 [====================]                     1:30–2:30, cannot preempt
+Node 3 / L3      [==================================================]  1–4 PM, cannot preempt
+Node 4 / L4      [==================================]                  1–3 PM, cannot preempt
+New L5          [====================]                                  1–2 PM, cannot preempt
+New L6                      [==================================]       1:30–3:30, can preempt
+~~~
+
+The diagram is schematic; **rows are requests/commitments, not an already valid combined schedule**.
+
+#### Step 2: Can non-preemptible L5 run immediately at 1 PM?
+
+At 1 PM:
+- **Node 1:** occupied by L1 (but L1 is marked *preemptible*).
+- **Node 2:** free **only until 1:30 PM**, when protected L2 must start. L5 needs a **continuous 1 hour**, so Node 2 cannot safely run L5 1–2 PM without violating its non-preemptible nature or L2's reservation.
+- **Node 3:** occupied by non-preemptible L3.
+- **Node 4:** occupied by non-preemptible L4.
+
+**One possible admission decision:** If scheduling policy permits L5 to take precedence over preemptible L1, suspend/evict **L1 on Node 1**, then allocate **L5 to Node 1 from 1–2 PM**.
+
+**Important nuance:** The PPT does **not** state that L5 *must* outrank L1. If policy prohibits preempting L1 or requires L1 to retain service, immediate admission of L5 may be rejected/deferred. **Preemptible = eligible to be interrupted; not automatically interrupted.**
+
+#### Step 3: Can L6 start at its requested 1:30 PM?
+
+Under the **L5-admitted-on-Node-1** scenario, at 1:30 PM:
+
+| Node | Occupant at 1:30 PM | Can it be displaced to start L6? |
+|---|---|---|
+| Node 1 | L5 (1–2, **not preemptible**) | No |
+| Node 2 | L2 (1:30–2:30, **not preemptible**) | No |
+| Node 3 | L3 (1–4, **not preemptible**) | No |
+| Node 4 | L4 (1–3, **not preemptible**) | No |
+
+**Result: L6 cannot be guaranteed admission at 1:30 PM in this scenario.** L6's own **Yes** flag permits *L6* to be interrupted after starting; it does not authorize L6 to interrupt other workloads. If **L5 was not admitted** and L1 remains, L1 is still the only presently preemptible existing lease; admitting L6 would then require a policy allowing L1 to be displaced and L6 to use that node.
+
+#### Step 4: What happens to preempted L1 and delayed L6?
+
+The slide does **not specify** a preempted-job resume rule (resume from saved checkpoint, restart, extend duration, or lose its remaining service). Accordingly, we **cannot compute a unique completion time for L1**.
+
+If L6 may **start late**, it could use a node released later (e.g. Node 2 after L2 finishes at 2:30 PM), provided scheduler policy permits the delayed start, resources remain available, and any preempted L1 obligations are respected. That is **not** the same as satisfying L6's requested 1:30 PM start.
+
+#### Full exam-style answer
+
+**Assuming now = 1 PM and 1 node/lease:** L5 needs an uninterrupted node 1–2 PM. Node 2 is free for only 30 minutes and cannot accommodate it. If preemption policy allows it, L1 can be displaced on Node 1 and L5 can run there 1–2 PM. At 1:30 PM, L5, L2, L3 and L4 occupy all four nodes and none is preemptible, so **L6 cannot start then**, even though L6 itself is preemptible. L6 must be deferred/rejected, or a *different* admission policy must be stated. The PPT does not specify priority/resumption rules, so do not present a single global schedule as uniquely mandated.
+
+**Exam traps:** (1) "preemptible Yes" describes the lease that **can be interrupted**, not whom it may interrupt; (2) Node 2's 1–1:30 PM gap is **insufficient** for non-preemptible L5; (3) existing future reservations must be considered even if a node is idle now; (4) state what "now" means; (5) if asked for guaranteed admission with no preemption policy, explain why the slide's data alone are insufficient to infer priorities.
+
+**Illustration [Supplementary]:** Think of four meeting rooms. Room 2 is free only 1–1:30 PM because of a confirmed 1:30 booking; you cannot offer it to someone needing an uninterrupted full hour. You might move an interruptible meeting from Room 1, but only if organisational priority rules permit that change.
+
+
 
 ## 6. Amdahl's Law — fully worked [Taught, ~65 min]
 
@@ -132,7 +200,7 @@ Redundancy for server/zone failure is **planned risk buffer**, not automatically
 
 **Q8. Scheduler sequence?** Filter candidates, score eligible choices, bind; Pending/denied if no candidate.
 
-**Q9. Scheduling types?** Immediate, best-effort, advance reservation; differ by start guarantees/interruption.
+**Q9. Scheduling types?** Immediate, best-effort, advance reservation; differ by start guarantees/interruption. **Original four-node L1–L6 lease numerical:** See the complete slide-derived scenario and conditional admission analysis in §5.
 
 **Q10. Amdahl 10 workers?** 19 minutes, speedup about 5.26×.
 
