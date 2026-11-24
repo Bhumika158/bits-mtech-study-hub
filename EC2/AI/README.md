@@ -1,0 +1,24 @@
+# Artificial Intelligence — EC2 master reference (SS ZG662)
+
+Start here. The notes are designed to be read without recordings or slides, and distinguish classroom material from supplementary explanations.
+
+| Session | Read | Coverage |
+|---|---|---|
+| 9 — October 3 | [Learning Systems](SESSION-09-Learning-Systems.md) | Supervised, unsupervised, self-supervised, RL, inductive bias and production system design; later slides not confirmed taught |
+| 10 | Pending source material | CNN, convolution, pooling and feature extraction (inferred from Session 11 recap) |
+| 11 — October 17 | [Transfer Learning](SESSION-11-Transfer-Learning.md) | ResNet-18, CIFAR-10, feature extraction, fine-tuning, PEFT/LoRA, domain shift, metrics, eight notebook discussion questions, complete code walkthrough and audit |
+
+## Practical learning
+
+[Original Session 11 Jupyter notebook](notebooks/transfer_learning_finetuning_peft_domain_adaptation.ipynb) — instructor source, retained as supplied, without saved outputs. Read sections 16–17 of the chapter before running. Use the code walkthrough for tensor dimensions, variable meanings, dry runs and corrections. The audit identifies possible overlapping train/validation samples, BatchNorm buffer updates, different LoRA initialization and target evaluation contamination. No experiment results are invented.
+
+## Missing references
+
+- Session 10 transcript and PPT, and CNN notebook if available.
+- Session 11 executed notebook/output export, optional for reproducing classroom measurements; source is complete.
+- Session 9 cluster illustrations or referenced embedding/vector code, if available.
+- Course handout and mid-semester model answers, useful for syllabus and exam style.
+
+## Study approach
+
+Read the full question before its solution. Understand the architecture and learning signal before memorizing code. Reproduce numerical calculations and tensor shapes. Explain which strategy you would use in a real scenario, why, how you would validate it and what could fail. Preserve instructor notation and explicitly label independent corrections. Extend these existing session references as further source material arrives.
