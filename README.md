@@ -21,3 +21,6 @@ A growing self-contained master textbook for BITS WILP M.Tech coursework, ground
 [Study rules](STUDY-RULES.md).
 
 - **[Chapter 10 — Live Migration and Capacity Management](EC2/Cloud-Computing/CHAPTER-10.md)**: November 1, QEMU live demo, complete migration Q&A, 5-host worked capacity problem and revision guide.
+
+- **[Chapter 11 — VIM, Workloads, Scheduling and SLAs](EC2/Cloud-Computing/CHAPTER-11.md)**: November 15 lecture with numerical examples and answered revision.
+- **[IaC Exam Preparation — Read and Explain Code](EC2/Cloud-Computing/IAC-EXAM-PREPARATION.md)**: original script walkthroughs and scenario-style answers.
