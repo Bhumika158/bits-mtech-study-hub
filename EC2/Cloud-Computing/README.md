@@ -19,6 +19,9 @@ The canonical self-contained study notes are organized **by chapter**, not by sc
 
 **[IaC Exam Preparation — Interpret Supplied Code](IAC-EXAM-PREPARATION.md)** — standalone exam-reference guide grounded in original CloudFormation, Bash and Kubernetes lab scripts; six worked scenario answers.
 
+
+**[Chapter 12 — SLA Lifecycle, Multi-Tenancy and Cloud-Native Application Development](CHAPTER-12.md)** — November 22 full lecture: detailed SLI/SLO/SLA, five SLA phases, legacy onboarding, multi-tenancy architecture and HRIS tenant data exercise, 12-factor apps, APIs, CI/CD, observability, 25 fully answered questions.
+
 ## How to study
 
 Read the chapter **in order**. For each question, read the full problem statement and given data, try answering first, then work through the explanation. Later lecture material on the same chapter should extend **CHAPTER-07.md** instead of creating a separate lecture note.
