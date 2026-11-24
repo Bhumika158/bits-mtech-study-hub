@@ -26,3 +26,11 @@ A growing self-contained master textbook for BITS WILP M.Tech coursework, ground
 - **[IaC Exam Preparation — Read and Explain Code](EC2/Cloud-Computing/IAC-EXAM-PREPARATION.md)**: original script walkthroughs and scenario-style answers.
 
 - **[Chapter 12 — SLA Lifecycle, Multi-Tenancy and Cloud-Native Development](EC2/Cloud-Computing/CHAPTER-12.md)**: November 22 complete class, multi-tenancy examples, worked HRIS schema, 12 factors and exam revision.
+
+## EC2 — Artificial Intelligence (SS ZG662)
+
+**[Open the AI master index](EC2/AI/README.md)**
+
+- [Session 9 — Learning Systems](EC2/AI/SESSION-09-Learning-Systems.md): supervised, unsupervised, reinforcement and system design.
+- [Session 11 — Transfer Learning](EC2/AI/SESSION-11-Transfer-Learning.md): complete theory, worked problems, original notebook code walkthrough, implementation audit and exam questions.
+- Session 10 source material pending.
