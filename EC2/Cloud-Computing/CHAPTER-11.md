@@ -158,15 +158,137 @@ If L6 may **start late**, it could use a node released later (e.g. Node 2 after 
 
 More workers cannot remove serial 10 minutes. **Transcript correction:** the lecturer accidentally says "10.9 hours" in one sentence; with the given data the unit is **minutes**.
 
-## 7. Kubernetes requests, limits, pending Pods and multitenancy [Taught, ~77–98 min]
+## 7. Kubernetes requests, limits, Pending Pods and multitenancy — complete beginner explanation
 
-**CPU request:** scheduler's placement quantity and CPU share under contention. **CPU limit:** CPU usage can be throttled. **Memory request:** placement input; **memory limit:** going over can cause OOM kill, rather than simple CPU-style throttling. A high limit does not automatically evict another workload.
+**Question being answered:** When multiple applications share a limited number of worker machines, how does Kubernetes decide what fits, what it can consume, and what happens when capacity runs out?
 
-**Worked supplement:** A node has 1000m CPU allocatable. Each Pod requests 500m. Only two such Pods can be admitted by CPU request on that node under the simplified conditions; a third may remain **Pending** even if the first two are currently idle. Read scheduling Events for actual cause.
+**Sources:** November 15 lecture (~77–98 min), supplied full PPT slide **Requests vs Limits**, and Lab 4 in the instructor manual (pp.23–25). The professor did not execute Lab 4 on November 15. Added hypothetical examples are labelled supplementary.
 
-**Professor's FreshCart vs StaleCart scenario:** Two applications compete for capacity after failure. Relative priority, resource eligibility, QoS and SLA determine outcome; payment alone is not a portable universal Kubernetes scheduling rule. Replica counts in this verbal scenario differ from an earlier FreshCart class: preserve it as a fresh illustrative scenario, not an edit to the canonical architecture.
+### 7.1 First understand the infrastructure
 
-**Capacity/SLA/cost triangle:** Use measured percentiles (such as P95/P99), workload-specific headroom and explicit budgets. Do not overrequest CPU/memory because the scheduler treats these as reserved placement needs.
+- **Cluster:** Kubernetes-managed group of machines.
+- **Node:** machine/VM that runs application Pods.
+- **Pod:** Kubernetes deployable unit containing one or more containers.
+- **Scheduler:** chooses an eligible node for a new Pod. The node's kubelet and runtime actually start containers.
+- **Allocatable:** capacity remaining for Pods after reserving system/Kubernetes needs.
+
+**Analogy (supplementary):** A hotel booking desk assigns rooms based on reservations. Just because guests are outside their rooms does not mean the hotel can promise the rooms to extra guests.
+
+### 7.2 Requests and limits are different
+
+The supplied Lab 4 has nginx Pods using this resource specification:
+
+~~~yaml
+resources:
+  requests:
+    cpu: '500m'
+    memory: '128Mi'
+  limits:
+    cpu: '1000m'
+    memory: '256Mi'
+~~~
+
+| Field | Meaning | Common misunderstanding |
+|---|---|---|
+| CPU request 500m | Scheduler accounts for **half a CPU** | Does not mean constantly consuming 500m |
+| CPU limit 1000m | Runtime restricts CPU to **one CPU-equivalent** | Does not mean whole CPU reserved for placement |
+| Memory request 128Mi | Scheduler accounts for **128 MiB** | Not the maximum memory allowed |
+| Memory limit 256Mi | Memory usage is limited; exceeding it when not reclaimable may cause **OOMKilled** | Not normal CPU-style throttling |
+
+**Unit conversion:** 1000m = 1 CPU, 500m = 0.5 CPU, 100m = 0.1 CPU. CPU and memory request values guide scheduling; limits are runtime ceilings. Actual usage is a separate measurement.
+
+### 7.3 Why a Pod stays Pending even when actual CPU usage is low
+
+**Full worked question (supplementary):** One node has **1000m CPU allocatable** and enough memory. Pods A, B and C each request 500m. Can all three be placed?
+
+1. Node has 1000m.
+2. Place Pod A: remaining request-accounted CPU = 1000 - 500 = **500m**.
+3. Place Pod B: remaining = 500 - 500 = **0m**.
+4. Pod C requests 500m and cannot fit on this node; if no other eligible node exists, it **remains Pending**.
+
+~~~text
+Node total: [ Pod A: 500m ][ Pod B: 500m ] 1000m accounted
+Pod C:    [ 500m ] -> cannot fit by requests
+~~~
+
+**Why?** A and B may be idle *now*, but can suddenly become busy. The scheduler accounts for declared requests rather than trusting instantaneous utilisation.
+
+**PPT's actual worked values:** A node with 2 vCPU physical capacity has about **1.9 CPU allocatable**, i.e. 1900m. Three 500m Pods = 1500m fit, but four = 2000m exceed 1900m, so the fourth cannot fit on that node.
+
+**Lab manual actual exercise:** Scale 2 replicas to **10** while each Pod requests 500m => **5000m = 5 CPUs requested**. The manual's illustrative result is roughly **6 Running / 4 Pending** across two small workers, depending on capacity and other workloads. Scheduler Events may report **Insufficient cpu** or control-plane taints. Lowering the request to 100m can let more Pods fit **on paper**, but may introduce runtime contention if the real workload needs more.
+
+**How to investigate:** Run `kubectl get pods`, then `kubectl describe pod POD_NAME` and inspect **Events** for Insufficient cpu, Insufficient memory, untolerated taints, topology or affinity. Pending has other causes; lack of CPU is just the scenario being taught.
+
+### 7.4 When a Pod uses more than its request or limit
+
+**Question:** A Pod requests **500m CPU** and is limited to **1000m**. What if its process wants 800m? What if it wants 1500m?
+
+- **800m needed:** can be used if capacity is available, because 500m request is *not* a hard cap.
+- **1500m needed:** 1000m CPU limit may **throttle** execution, causing slower processing/timeouts.
+- **More than 256Mi memory:** if the memory cannot be reclaimed, the container can be **OOMKilled**. This is not ordinary CPU throttling.
+
+**Professor's mobile FUP analogy:** a mobile subscription can slow after an allowance. This helps explain how throttled CPU can harm response-time SLAs. Do not equate a CPU request with a monthly data allowance, and do not apply the same behaviour to memory.
+
+### 7.5 What multitenancy and noisy neighbour mean here
+
+**Infrastructure multitenancy:** FreshCart and StaleCart may share cluster hosts, CPU, memory and networking. A **noisy neighbour** is one tenant/workload whose heavy consumption degrades another tenant's performance. This is distinct from SaaS tenant-data security: one involves resource contention, the other isolation of customer information.
+
+**Student's question (~1:32):** If requests from several organisations are distributed among Pods and capacity is strained, how can we know whether our workload or another tenant will be affected?
+
+**Professor's central answer:** There is no fixed winner. Scheduling policy, resource availability, priority and SLA obligations determine the outcome.
+
+### 7.6 FreshCart versus StaleCart — professor's original illustration (~1:33–1:37)
+
+| Application | Verbal workload split | Total |
+|---|---|---:|
+| FreshCart | Approximately **4 API + 2 DB + 1 cache** | **7** |
+| StaleCart | Approximately **3 API + 4 DB + 1 cache** | **8** |
+
+The professor sometimes called these **nodes**, but the example is about workload/service copies competing for cluster resources; it does not prove there are fifteen dedicated physical worker nodes. The class's seven-copy FreshCart composition also differs from Chapter 7's earlier illustrative application, so do not merge them silently.
+
+**Full question:** A cluster/node fails. FreshCart pays more than StaleCart. Must Kubernetes remove StaleCart Pods to bring FreshCart back?
+
+**Step 1 — recover from failure:** controllers detect missing/unavailable desired Pods and try to create replacement Pods.
+
+**Step 2 — try spare capacity first:** scheduler filters available nodes. If a host has enough requested CPU/memory and satisfies taints/affinity/policy, replacement can be placed without harming StaleCart.
+
+**Step 3 — no spare capacity:** professor discussed protecting a priority/SLA workload, throttling another service or accepting degraded FreshCart performance. **Technical clarification:** standard Kubernetes does not throttle or evict arbitrary neighbours merely because an application *pays more*. Explicit priority/preemption/resource controls must be configured; eviction of eligible lower-priority Pods is possible only under relevant policy and constraints.
+
+**Step 4 — service impact:** If a high-priority Pod still cannot be scheduled, it can remain Pending. If the application operates with fewer replicas or CPU is throttled, response time may worsen. A Running Pod is not proof of meeting the application's SLA.
+
+**Answer:** FreshCart's higher payment may translate into configured contractual priority, but no automatic universal rule guarantees FreshCart wins. The professor compared the VIM to a crowd-control manager deciding whom to serve based on available resources, priority and penalties.
+
+### 7.7 Capacity, SLA and cost triangle
+
+- **Over-request CPU/memory:** Pods can be Pending while real usage is low; additional nodes and costs may be unnecessary.
+- **Under-request:** scheduler places too many Pods together; at peak demand, performance can degrade and memory pressure can trigger eviction.
+- **Too-low CPU limit:** throttling reduces throughput and can violate response-time objectives.
+- **Too-low memory limit:** OOMKilled causes restart/service instability.
+- **Extra redundancy/headroom:** protects service during failures/spikes but costs money.
+
+**Right-sizing [Lecture + supplementary clarification]:** measure real workload utilisation/peaks and P95/P99 distributions, select requests/limits based on application behaviour and service objectives, load-test, and review monthly. Percentiles are measurements, not a universal formula or guarantee.
+
+### 7.8 Full-answer exam questions
+
+**Q1. A node has 1000m CPU and three Pods request 500m each. How many fit?** Two (1000/500=2); the third remains Pending if there is no other eligible node.
+
+**Q2. Why can a Pod be Pending while CPU utilisation is low?** Existing Pods' *requests* use all allocatable accounting, even if actual CPU use is temporarily low. Check scheduler Events for the exact reason.
+
+**Q3. Is 500m request a maximum?** No. An application may use more when CPU is available, subject to its configured limit and contention.
+
+**Q4. CPU limit versus memory limit?** CPU over limit can be throttled; un-reclaimable memory use exceeding limit can cause OOMKilled.
+
+**Q5. Does FreshCart paying more force Kubernetes to kill StaleCart?** No. First check spare capacity; only configured scheduling/preemption and actual policies permit displacement.
+
+**Q6. What is a noisy neighbour?** A colocated tenant/workload consuming shared resources and harming another's performance.
+
+**Q7. Why not always lower requests to solve Pending Pods?** Underestimated requests can overpack nodes and lead to contention, latency and memory pressure.
+
+**Q8. Why do capacity, SLA and cost conflict?** Reserving too little risks unmet SLAs; reserving too much wastes money. Right-sizing balances real demand, resilience and cost.
+
+**Q9. Was Lab 4 performed on November 15?** No. The instructor discussed concepts and directed students to study/demonstrate the lab independently.
+
+**Source boundary:** Classroom explanations of resource throttling and priority were conceptual; the stricter scheduling/runtime behaviour above is a technical clarification using the supplied slides and manual, not a claim that every mechanism was shown live.
 
 ## 8. SLA vs SLO vs SLI [Taught, ~1:38–1:54]
 
