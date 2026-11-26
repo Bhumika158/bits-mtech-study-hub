@@ -33,4 +33,4 @@ A growing self-contained master textbook for BITS WILP M.Tech coursework, ground
 
 - [Session 9 — Learning Systems](EC2/AI/SESSION-09-Learning-Systems.md): supervised, unsupervised, reinforcement and system design.
 - [Session 11 — Transfer Learning](EC2/AI/SESSION-11-Transfer-Learning.md): complete theory, worked problems, original notebook code walkthrough, implementation audit and exam questions.
-- Session 10 source material pending.
+- [Session 10 — Representation Learning and AI System Design](EC2/AI/SESSION-10-Representation-Learning.md): CNN, pooling, ViT, NLP, embeddings and the continuation of learning mechanisms.
