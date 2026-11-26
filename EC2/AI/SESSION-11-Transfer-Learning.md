@@ -4,13 +4,30 @@ BITS Pilani | SS ZG662 | Dr. Minati Rath | 17 October 2026
 
 ## Reading guide and source boundaries
 
-Sources: `Session11_TransferLearning.pptx` (23 slides) and `Introduction to Artificial Intelligence Systems (S1-26_SSZG662) (1).docx` (34 transcript pages, recording 1:39:54). **[Taught]** means discussed in the transcript; **[PPT]** means supported by slides; **[Supplement]** means independently added explanation, calculation or illustrative code, not the instructor's exact notebook. The original 31-cell notebook is now available; see the integrated practical walkthrough below. No saved execution outputs are present. Session 10, referenced as the previous class on CNN feature extraction, is also missing. This chapter can be read independently using the prerequisite refresher below.
+Sources: `Session11_TransferLearning.pptx` (23 slides) and `Introduction to Artificial Intelligence Systems (S1-26_SSZG662) (1).docx` (34 transcript pages, recording 1:39:54). **[Taught]** means discussed in the transcript; **[PPT]** means supported by slides; **[Supplement]** means independently added explanation, calculation or illustrative code, not the instructor's exact notebook. The original 31-cell notebook is now available; see the integrated practical walkthrough below. No saved execution outputs are present. The preceding [Session 10 reference](SESSION-10-Representation-Learning.md) is now available. This chapter can be read independently using the prerequisite refresher below.
+
+## 0. Start here — what problem are we solving in this lecture?
+
+In Session 10 we learned how a CNN transforms pixels into feature maps and finally a vector of learned features. Imagine spending weeks training such a network to recognize everyday objects. Now a factory asks us to detect scratches on metal parts. Must we discard everything we learned and start over?
+
+No: the edges, textures and shapes learned by the earlier network may be useful for the factory too. But its existing output labels (dog, cat, vehicle and so on) do not describe the new task. We must distinguish the reusable feature extractor from the task-specific classifier, then determine how much of the original knowledge should change.
+
+The lecture's notebook gives a controlled teaching experiment: take ImageNet-pretrained ResNet-18, replace its 1,000-class head with a ten-class CIFAR-10 head, compare four ways of adapting the model, then change image brightness to demonstrate domain shift. The sequence of questions is:
+
+1. Can we reuse the pretrained features without modifying them?
+2. If not, which layers should we permit to learn?
+3. Can a small trainable update replace the need to update a huge weight matrix?
+4. If the deployment environment changes, how should we adapt and evaluate the model?
+
+Do not memorize the methods as unrelated acronyms. Each method solves a particular resource, data or generalization problem.
 
 ## 1. Why transfer learning? [Taught; slides 3–5; transcript pp. 1–11]
 
 **Question:** A manufacturing company wants to classify product images as defective or acceptable. It has limited labeled data and computing resources. Can it reuse a network originally trained on photographs of animals and vehicles?
 
 **Answer:** Yes, provided the learned features are useful. The original class labels need not match the target labels. A network that recognizes fish has learned edges, curves, textures and shapes that may also describe manufactured parts. Replace the old classification head, and decide how much of the original feature extractor to adapt. Validate on actual factory images; transfer is not guaranteed.
+
+**Concrete example [Supplement]:** Imagine an image encoder produces three illustrative feature values: edge strength, curved-shape evidence and texture evidence. A source classifier might combine them to distinguish cats and cars. A target classifier could combine the same features differently to distinguish scratched and smooth parts. If those features already capture scratches, only the mapping to the new classes needs learning. If the original encoder ignores tiny surface defects, updating the mapping alone cannot recover information that was discarded. Then adapting the encoder or using a more suitable source model may be necessary. Real feature dimensions are learned and not necessarily individually interpretable.
 
 Training from scratch begins with newly initialized weights and requires learning both general visual patterns and the task-specific mapping. Transfer learning starts from learned weights. It can reduce data requirements, optimization time and adaptation costs. It does not eliminate the need for representative target data, labels where applicable, or evaluation.
 
@@ -30,9 +47,15 @@ Architecture is the arrangement of operations and layers; parameters are their l
 
 ## 2. CNN and ResNet-18 prerequisite refresher [Taught; transcript pp. 2–6, 9–14; Supplement for technical details]
 
+**Prerequisite bridge:** A pretrained model is not a database of labeled images. Its learned knowledge is distributed across numerical weights. During a forward pass those weights transform a new image, regardless of whether they are frozen. Session 10 explains how convolution, pooling and flattening construct these representations. Here we focus on which weights change when we learn a new task.
+
 An RGB image is a grid of three color channels. Convolution applies a small learned kernel to local regions, sharing the kernel across spatial positions. A filter can respond to horizontal edges, vertical edges, textures or other patterns. Batch normalization stabilizes activations using normalization and learned scale/offset; ReLU computes max(0,x); pooling reduces spatial resolution or aggregates spatial information. Stacking layers expands the kinds of patterns a model can represent.
 
 **Worked question [Supplement]:** For a 2×2 patch [[1,2],[3,4]] and kernel [[1,0],[0,-1]], find the convolution-style cross-correlation output with no bias. Multiply corresponding entries and sum: 1×1 + 2×0 + 3×0 + 4×(-1) = -3. ReLU gives 0. In a pretrained CNN, the kernel values stay fixed during feature extraction, but the output changes with each input. This is not a single multiplication by all model parameters.
+
+**Why residual connections are introduced:** Adding many layers should increase representational capacity, but training a deep stack can become difficult. A residual block allows a direct shortcut in addition to the learned transformation. Instead of forcing every block to reconstruct all useful incoming information, it can learn a correction.
+
+[Supplement] For a scalar x=3, suppose the desired output is 3.5. The ordinary transformation must produce 3.5; the residual formulation can learn F(x)=0.5 and add x, yielding 3.5. If F(x)=0, the shortcut can preserve the input (ignoring subsequent activation). This is intuition, not a claim that actual residual blocks always learn small updates.
 
 ### 2.1 Residual connections
 
@@ -65,6 +88,8 @@ The professor used visual stage numbering that differs from Python module naming
 
 Early layers often capture general edges and textures; later layers often capture more task-specific combinations. This is a useful heuristic, not a universal rule. It motivates freezing early stages and adapting later stages when source and target differ.
 
+**Worked architecture trace [Supplement]:** The final residual stage yields 512 channels, each containing a 7×7 grid. Global average pooling takes the mean of the 49 values within each channel, producing one value per channel. For example, a toy channel [[2,4],[6,8]] averages to 5. Repeating across 512 channels gives 512 scalar features. Flattening changes [512,1,1] into [512], not into the original pixel count. A batch of 64 therefore reaches the classifier as [64,512], and the ten-class head produces [64,10] logits.
+
 ## 3. ImageNet versus CIFAR-10 [Taught; slide 7; transcript pp. 3–8, 16–18]
 
 | Property | ImageNet source | CIFAR-10 target |
@@ -74,15 +99,21 @@ Early layers often capture general edges and textures; later layers often captur
 | Dataset | Large-scale source corpus | 60,000 images, 6,000 per class |
 | Standard split | Not the target experiment split | 50,000 training, 10,000 test |
 
-CIFAR-10 classes: airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck. The lecture transcript repeatedly misrecognizes CIFAR as Cipher/Cypher. It also gives inconsistent ImageNet sample counts; do not memorize those figures from the transcript. The actual notebook preprocessing and dataset version need confirmation.
+CIFAR-10 classes: airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck. The lecture transcript repeatedly misrecognizes CIFAR as Cipher/Cypher. It also gives inconsistent ImageNet sample counts; do not memorize those figures from the transcript. The supplied notebook uses TorchVision CIFAR10 and the preprocessing documented below; installed package versions are not recorded.
 
-The teaching experiment uses only 2,500 training, 500 validation and 1,000 test examples, not all 60,000. Training and validation must be separate; the test set must remain held out until comparison. Use the same splits and initial model state across methods. The exact sampling, seeds, augmentation and transforms are missing from the attachments.
+The teaching experiment uses only 2,500 training, 500 validation and 1,000 test examples, not all 60,000. Training and validation must be separate; the test set must remain held out until comparison. Use the same splits and initial model state across methods. The original notebook confirms seed 42, batch size 64, resize to 224×224, ImageNet normalization and training-only random horizontal flip. Its independently sampled training and validation subsets may overlap; see sections 16–17.
+
+**Why resize and normalize?** CIFAR-10 images are originally 32×32 RGB. The notebook resizes them to 224×224 so the experiment uses a familiar ImageNet input resolution. Upsampling does not create new genuine image detail. ToTensor converts pixel values to channel-first floats in [0,1]; Normalize transforms each channel as (x−mean)/std using the source training convention. This helps make inputs compatible with pretrained weights. Training also randomly flips images; validation and test do not, to make evaluation consistent.
+
+**Why three datasets?** Training data supplies gradients, validation estimates generalization and supports choices, test estimates final performance after choices are fixed. A test image should not secretly be used for training. The notebook's independent train/validation sampling can overlap; section 17 explains the correction rather than silently changing the instructor's original code.
 
 ### Worked question: changing the classifier [Taught + Supplement calculation]
 
 **Given:** a 512-dimensional feature vector and 10 target classes. **Find:** trainable parameters in the new linear head, including bias.
 
 Each output requires 512 weights and one bias. Thus 10×512+10 = **5,130**. The original 1,000-class head has 512,000+1,000 = 513,000 parameters. Standard TorchVision ResNet-18 has 11,689,512 parameters with its original head; after replacement, 11,689,512−513,000+5,130 = **11,181,642**. Trainable proportion for head-only training = 5,130/11,181,642×100 ≈ **0.0459%**. The lecture reports about 0.04%; the transcript also inconsistently refers to 17 million parameters. The standard model calculation is a supplementary correction, not a verified notebook printout.
+
+**Interpretation of the parameter calculation:** Each of ten classes needs one score. A linear layer computes that score as a weighted sum of 512 features plus one bias. The weights form a matrix with ten rows and 512 columns. Thus 10×512 counts weights and +10 counts biases. The remaining backbone still has over eleven million parameters even if it is frozen. The trainable percentage answers a training-cost question, not how much of the model executes during inference.
 
 ## 4. Three baseline strategies [Taught; slides 6–9; transcript pp. 11–13, 17–27]
 
@@ -93,19 +124,27 @@ Partial fine-tune   FROZEN           TRAIN          TRAIN
 Full fine-tune      TRAIN            TRAIN          TRAIN
 ```
 
+**Context:** We want to compare three increasingly flexible ways of learning the same target classification problem. In every case, start with pretrained source weights and a new target head. Freezing a parameter means the optimizer does not update its value; it does not mean that its layer is skipped. An unfrozen layer still performs the same forward operation, but its weights can now change in response to target loss.
+
 ### 4.1 Fixed feature extraction (Experiment A)
 
 Load source weights, replace original fc, freeze the backbone, train the new classifier with labeled target data. Frozen weights are still used in the forward pass. The head learns how to map the existing features to the ten target labels. The backbone's parameters do not learn new features. This is useful as an inexpensive baseline, especially when existing features transfer well.
 
+**When does head-only fail? [Supplement]** Suppose a frozen encoder outputs essentially identical feature vectors for a scratched and an unscratched part. A deterministic classifier cannot distinguish two identical inputs, regardless of how long we train the head. We need richer features. First inspect preprocessing and image resolution; then consider adapting part of the backbone. This is the motivation for partial tuning, not simply a preference for more parameters.
+
 ### 4.2 Partial fine-tuning (Experiment B)
 
 Start with the same pretrained initialization and new head. Unfreeze the final residual stage `layer4` and the classifier while leaving earlier stages frozen. Now target loss can change high-level feature representations. This gives more capacity than head-only training but costs more memory and compute. The professor discussed using other stage choices as experiments; the choice should be driven by validation rather than arbitrary parameter counts.
+
+**Why unfreeze a stage rather than arbitrary individual weights?** A residual stage transforms an entire collection of feature channels. Unfreezing its coherent blocks allows related kernels and transformations to adapt together. Early layers often retain transferable edges and textures, while later layers may be more task-specific. This is a heuristic requiring validation, not a guarantee.
 
 ### 4.3 Full fine-tuning
 
 All parameters are trainable, beginning from pretrained values. This enables extensive adaptation but increases compute, memory and overfitting risk; it can also damage useful learned representations. It is not mandatory simply because domains differ. Evaluate partial and full adaptation against the baseline.
 
 **Question:** A student asks why we train only the final layer instead of choosing the last 100 arbitrary weights. **Answer:** Layers and blocks perform coherent feature transformations; a new head is necessary to map to the target label space. Unfreezing a complete later stage lets related feature parameters adapt together. The number of trainable parameters is a consequence of that architectural choice. Choose additional stages using validation performance and resource limits.
+
+**Decision example [Supplement, hypothetical numbers]:** A factory evaluates head-only, partial and full tuning on the same validation set. Defect recall is 70%, 91% and 92%, respectively. Partial tuning meets a 90% recall requirement within the compute budget, whereas full tuning exceeds it. Prefer partial tuning in this scenario, provided false alarms and other constraints also pass. These numbers illustrate decision-making, not classroom results.
 
 ### 4.4 Python reconstruction [Supplement; not original notebook]
 
@@ -143,15 +182,21 @@ def counts(model):
 
 `named_parameters()` yields names and tensors; `requires_grad` controls gradient tracking for parameters; `startswith` matches a module-name prefix. The OR condition includes both the final residual stage and fc. Removing the fc condition would freeze the new head and is not equivalent. `numel()` counts scalar elements. A deep copy prevents one experiment's updates from contaminating another's starting state.
 
-Expected standard counts (analytical, not observed notebook runs): feature 5,130; partial 8,398,602 (8,393,472 final-stage parameters plus 5,130); full 11,181,642. Total remains unchanged across these three variants. Verify by running `counts` on the actual architecture.
+Expected standard counts (analytical, not observed notebook runs): feature 5,130; partial 8,398,858 (8,393,728 final-stage parameters plus 5,130); full 11,181,642. Total remains unchanged across these three variants. Verify by running `counts` on the actual architecture.
 
 **Important PyTorch nuance [Supplement]:** `requires_grad=False` does not freeze BatchNorm running mean/variance buffers. Calling `model.train()` can still update them. For strict fixed features, put frozen backbone BatchNorm modules in evaluation mode after calling train; do not put the entire network in eval if train-mode behavior is needed for the head. Evaluation uses `model.eval()` and `torch.no_grad()`. These settings do not replace each other.
 
+**Bridge to optimization:** The three strategies differ in which parameters may change, but all use the same basic training loop. To understand the notebook, we need to understand what a batch, loss, gradient and optimizer actually do.
+
 ## 5. What actually happens during training? [Supplement linked to transcript pp. 17–27]
+
+**Worked miniature classification step [Supplement]:** Suppose one image belongs to class 0 and the model returns two logits [2,1]. Softmax would assign approximately [0.731,0.269]. Cross-entropy for the correct class is −ln(0.731)≈0.313. If the correct label were class 1 instead, the same prediction would incur loss −ln(0.269)≈1.313. Loss tells the optimizer how badly the prediction disagrees with the supplied target. Backpropagation computes derivatives of this loss with respect to trainable weights. The optimizer uses those derivatives to update weights. A PyTorch CrossEntropyLoss call performs the necessary log-softmax internally; do not feed it already-softmaxed probabilities.
+
+**Notebook batch trace:** 64 images enter as [64,3,224,224]; integer targets are [64]; logits are [64,10]; loss is a scalar. argmax(dim=1) chooses one predicted class per image. With 2,500 training samples and batch size 64 there are 39 full batches and a final batch of 4, giving 40 optimizer steps per epoch and 80 in two epochs. Validation is forward-only and does not add optimizer steps.
 
 Forward pass produces logits; cross-entropy compares logits with class labels; backpropagation computes gradients; optimizer updates trainable parameters. A frozen parameter participates in inference but is excluded from optimizer updates. For plain SGD, w_new = w_old − learning_rate × gradient.
 
-**Worked question:** Given w=0.5, gradient=0.2 and learning rate 0.001, compute the new trainable weight. Solution: 0.5−0.001×0.2 = **0.4998**. If frozen, it stays 0.5. This is a simplified SGD example; the actual notebook optimizer is unknown.
+**Worked question:** Given w=0.5, gradient=0.2 and learning rate 0.001, compute the new trainable weight. Solution: 0.5−0.001×0.2 = **0.4998**. If frozen, it stays 0.5. This is a simplified SGD example; the actual notebook uses AdamW with weight decay 1e-4.
 
 An epoch is one pass over the training dataset. A batch is a subset processed in one training step. With 2,500 examples and batch size 32 (illustrative; actual notebook batch size is 64), a full epoch has ceil(2500/32)=79 batches if the last incomplete batch is kept. Two epochs have 158 steps.
 
@@ -178,15 +223,23 @@ for epoch in range(2):
 
 This snippet is explanatory and not a complete runnable notebook: dataset, device, transforms and evaluation loader are intentionally unspecified. CrossEntropyLoss expects raw logits and integer class indices in this single-label task; no softmax before loss. For partial fine-tuning, freeze BN buffers only in frozen stages if that is the chosen experiment policy. Use proper validation and checkpoint selection.
 
+**Why clear gradients?** PyTorch accumulates gradients by default. optimizer.zero_grad() clears previous batch gradients; loss.backward() calculates current gradients; optimizer.step() applies an update. Omitting zero_grad without intentional gradient accumulation changes the training behavior. The actual notebook uses AdamW, which maintains adaptive optimizer state and applies weight decay; the preceding SGD arithmetic is a conceptual simplification.
+
 ## 6. Learning rate and overfitting [Taught; slide 10; transcript p. 27]
+
+**Context:** The new classifier starts with random weights, while the backbone already contains useful learned parameters. Updating both with equally aggressive steps can damage the existing representation. The learning rate controls the magnitude of optimization steps, though AdamW's actual update also depends on adaptive moments and weight decay.
+
+**Question [Supplement]:** For the same illustrative SGD gradient 0.2 and weight 0.5, compare rates 0.001, 0.0001 and 0.00001. Updates have magnitudes 0.0002, 0.00002, 0.000002. The new weights are 0.4998, 0.49998 and 0.499998. Smaller is not always better: too small a step may prevent useful adaptation within the available epochs.
 
 Lecture settings: feature extraction 10^-3, partial fine-tuning 10^-4, full fine-tuning 10^-5; two epochs for teaching comparison. A randomly initialized head may need larger updates, while pretrained features can be damaged by large updates. Too small a rate can prevent adequate adaptation. Separate learning rates for head and backbone are a possible improvement.
 
 Overfitting means learning training-specific patterns that do not generalize. For example, 98% training accuracy and 65% validation accuracy is a warning, not proof of the exact cause. Early stopping monitors validation and stops when improvement stalls; simply setting two epochs is not the same as validation-driven early stopping. Weight decay penalizes or shrinks large weights depending on optimizer formulation. Data augmentation introduces label-preserving variation; selective unfreezing limits the number of adapted weights. The notebook confirms RandomHorizontalFlip is applied to training only.
 
+**How to recognize overfitting rather than merely define it:** Suppose training accuracy rises from 70% to 98% while validation falls from 78% to 65%. The model is learning training-specific patterns that do not transfer well to the validation examples. Check leakage, representative splits, regularization and learning rate. Early stopping chooses a checkpoint based on validation behavior; fixed two-epoch training is simply a budget limit. The notebook performs the latter.
+
 ## 7. Adaptation cost and reported results [Taught; slides 11–12, 21; transcript pp. 16–22, 27–31]
 
-The professor reported a completed fixed-feature experiment, approximately 0.69 accuracy after two epochs, with 5,130 trainable parameters. She mentioned first-epoch loss around 1.89 and training accuracy around 0.38, later training accuracy around 0.68 and improved validation accuracy. Other spoken metrics are garbled, and the exact split for the 0.69 figure needs notebook confirmation. A roughly 170-minute runtime was mentioned but its exact scope is unclear. Her expectation that longer training might reach 80–90% is not an observed result or guarantee.
+The professor reported a completed fixed-feature experiment, approximately 0.69 accuracy after two epochs, with 5,130 trainable parameters. She mentioned first-epoch loss around 1.89 and training accuracy around 0.38, later training accuracy around 0.68 and improved validation accuracy. Other spoken metrics are garbled, and the exact split for the 0.69 figure remains unverified because the notebook contains no saved outputs. A roughly 170-minute runtime was mentioned but its exact scope is unclear. Her expectation that longer training might reach 80–90% is not an observed result or guarantee.
 
 | Variant | Trainable scope | Result status |
 |---|---|---|
@@ -198,6 +251,8 @@ The professor reported a completed fixed-feature experiment, approximately 0.69 
 
 The professor mentioned example resource reductions (48 GB to 8 GB GPU memory, 60 to 15 minutes, 500 MB to around 1–2 MB checkpoint) while discussing PEFT; no measurement context or notebook evidence establishes them as results of this experiment. Treat as illustrative, not benchmark claims.
 
+**Why trainable count matters but is not the entire cost:** A trainable FP32 weight occupies four bytes, and its gradient typically occupies another four bytes. AdamW normally keeps two moment tensors as well. For one million trainable FP32 weights, these four arrays alone would occupy roughly 16 MB decimal, ignoring other state, activations and runtime overhead. Freezing weights can remove gradient and optimizer-state requirements for those weights, but the base weights and forward computation remain. This is why we need PEFT and why we cannot infer actual GPU memory from parameter count alone.
+
 Training cost includes forward/backward compute, gradients, optimizer state, activations, hardware and elapsed time. Inference cost includes base-model forward computation, latency and memory. Fewer trainable weights do not automatically reduce inference cost proportionally. Full model weights still have to be stored or loaded. On a CPU or limited Colab runtime, smaller samples or epochs can help experimentation but change the scope of evidence. The lecture recommends Colab or VS Code and mentions torch, torchvision, scikit-learn, matplotlib and pandas. GPU helps; TPU requires compatible runtime/code, not merely selecting a TPU in a menu.
 
 ## 8. PEFT — Parameter-Efficient Fine-Tuning [Taught; slides 11–12; transcript pp. 28–30]
@@ -208,13 +263,42 @@ PEFT trains a small subset of weights or adds compact trainable components, usua
 
 **Worked storage question [Supplement]:** A 1 GB base and five 10 MB task adapters require roughly 1,050 MB with a shared base (decimal units), versus 5,000 MB for five independent 1 GB model copies. Saving 3,950 MB = 79%, ignoring metadata and runtime replicas. An adapter alone is not a standalone model; it requires the correct base version.
 
+**Transition to LoRA:** PEFT is a family of approaches; it answers the resource question of how to adapt without updating every original parameter. LoRA answers a more specific mathematical question: can the required change to a large weight matrix be expressed using two smaller matrices? The next section starts with ordinary matrix multiplication before deriving the savings.
+
 ## 9. LoRA — Low-Rank Adaptation [Taught; slides 13–15; transcript pp. 28–31]
+
+### 9.0 What does an n × n weight matrix mean? [Supplement]
+
+Consider a linear layer with n input features and n output features. Every output can depend on every input, so each output needs n weights. There are n outputs, therefore n×n=n² weights, excluding biases.
+
+For example, if n=3, the weight matrix is:
+
+```text
+       input 1  input 2  input 3
+out 1    w11      w12      w13
+out 2    w21      w22      w23
+out 3    w31      w32      w33
+```
+
+For input x=(x1,x2,x3), output 1 is w11*x1+w12*x2+w13*x3. Full fine-tuning can change all nine weights. For n=1000, that same structure has one million weights. More generally, n inputs and m outputs give an m×n matrix.
+
+**The problem LoRA solves:** Rather than independently learning a change for every entry of W0, keep W0 fixed and learn an update constrained to have low rank. A first maps n input features to r intermediate coordinates; B maps those r coordinates to m output coordinates. These are trainable matrices, not chunks cut out of the original W0. Their product has the same m×n shape as W0, so addition is legal.
+
+```text
+x (n×1) ── W0 (m×n) ────────────────→ base output (m×1)
+   └────── A (r×n) → B (m×r) ──────→ update (m×1)
+                                      add both outputs
+```
+
+What does rank mean? Matrix rank is the number of linearly independent directions a matrix can represent. Because A compresses to r intermediate coordinates, BA can have rank no greater than r. This restricts the update, not the rank of W0 or the entire adapted W. A small rank can be sufficient if the target adaptation needs relatively few independent directions, but this is an empirical assumption.
 
 The slide notation is preserved:
 
 $$W = W_0 + \Delta W,\qquad \Delta W = BA$$
 
 For W0 of shape m×n, A is r×n and B is m×r. W0 is frozen; only A and B learn. Rank r is a hyperparameter. The product BA has shape m×n but rank at most r. This constrains the adaptation to a lower-dimensional family of updates. It is not splitting the existing weight matrix into independent smaller blocks or deleting the original weights. Common implementations scale BA by alpha/r; the slide omits scaling to explain the principle.
+
+**Derive the parameter formula before substituting numbers:** A has r rows and n columns, so rn entries. B has m rows and r columns, so mr entries. Together they have rn+mr=r(n+m). For a square n×n layer this becomes 2nr, NOT 2n². Full fine-tuning updates n² entries. The trainable fraction is 2r/n for the square case (ignoring bias). Savings require the factor parameter count to be smaller than the dense count; low rank on a tiny matrix need not save anything.
 
 ### 9.1 Original PPT numerical question (slide 14)
 
@@ -227,6 +311,8 @@ Full: 1000×1000=1,000,000. A: 8×1000=8,000. B: 1000×8=8,000. Total LoRA=**16,
 **Question:** Given W0=[[1,2],[3,4]], A=[[1,2]], B=[[2],[-1]], compute adapted weight and output for x=[1,1] (no bias, scaling=1).
 
 BA=[[2,4],[-1,-2]]. W=[[3,6],[2,2]]. Original W0x=[3,7]; update BAx=[6,-3]; sum=[9,4]. Direct Wx gives [9,4], verifying equivalence. W0 is not overwritten during adapter training. This tiny example illustrates the mechanism, not parameter savings (rank one on 2×2 happens to use four factor weights).
+
+**Step-by-step interpretation of the previous 2×2 example:** First multiply A by x: 1×1+2×1=3. This is one intermediate coordinate (rank 1). Multiply by B: [2×3,−1×3]=[6,−3]. Add that correction to the original output [3,7] to obtain [9,4]. The original weight matrix still contributes. If scaling alpha/r were 2 instead of 1, the update would be [12,−6] and the output [15,1]. This is the same mechanism used in the notebook, with larger dimensions.
 
 ### 9.3 Illustrative PyTorch wrapper [Supplement, simplified illustration; original code in section 16]
 
@@ -246,19 +332,33 @@ class LoRALinear(nn.Module):
         return self.base(x) + self.scale * ((x @ self.A.T) @ self.B.T)
 ```
 
-Base layer computes original output. A projects input features into r dimensions, B maps back into output dimension. B starts at zero so the initial update is zero. Gradients update the factors; optimizer should include only trainable parameters. Freeze the rest of the backbone before replacing the classifier with this wrapper. The notebook applies LoRA to the final classifier, unlike many LLM applications which target internal attention or other linear projections. The notebook uses rank 4, alpha 8, scale 2, and explicitly reinitializes its classifier before freezing it. A frozen randomly initialized target head is not equivalent to adapting a previously trained head; confirm the experiment setup.
+Base layer computes original output. A projects input features into r dimensions, B maps back into output dimension. B starts at zero so the initial update is zero. Gradients update the factors; optimizer should include only trainable parameters. Freeze the rest of the backbone before replacing the classifier with this wrapper. The notebook applies LoRA to the final classifier, unlike many LLM applications which target internal attention or other linear projections. The notebook uses rank 4, alpha 8, scale 2, and explicitly reinitializes its classifier before freezing it. A frozen randomly initialized target head is not equivalent to adapting a previously trained head; this is confirmed by original cell 17.
 
 For 512→10 classifier, LoRA factors have r(512+10)=522r weights. With r=4 (actual notebook configuration), 2,088 factors versus 5,120 dense weights (or 5,130 including bias). With r=8, 4,176; savings on a small head can be modest. The original model and frozen head remain. Inference may compute both paths or merge the scaled update into W0 for a compatible linear layer. LoRA is not mandatory for full tuning and is not itself full fine-tuning of all original parameters. Rank and target modules should be selected empirically.
+
+### 9.4 Notebook-specific LoRA walkthrough [Supplement based on original cell 17]
+
+The classroom experiment applies LoRA to the final CIFAR-10 classifier, not to the entire network. Input x has shape [batch,512]. The frozen base layer yields [batch,10]. lora_A is [4,512], so x @ lora_A.T yields [batch,4]. lora_B is [10,4], so the second multiplication yields [batch,10]. The scaling factor is alpha/r=8/4=2. Both outputs now have the same shape and can be added.
+
+The two factors contain 2,048+40=2,088 trainable parameters. Their product would be a 10×512 update with 5,120 entries, but we do not independently train those entries. The base head (5,130 including bias) and backbone remain. Total parameter count is 11,181,642+2,088=11,183,730.
+
+**Why initialize B to zero?** At the start, BA=0 regardless of A, so the adapter adds no initial change. A is random so B can receive a nonzero gradient; initially A's gradient through the adapter is zero until B changes. This preserves the base output at initialization, but in this notebook the base target head is freshly randomized, so it does not preserve a trained CIFAR-10 classifier. The comparison caveat matters.
 
 ## 10. Domain shift [Taught; slides 16–17; transcript pp. 15–16, 31–32]
 
 **Question:** A model trained on daytime images is deployed at night and performs poorly. Is its original clean-test accuracy sufficient evidence of readiness? No. Domain shift means deployment data differs from training data. Lighting, camera changes, rainfall, seasons, aging leaves, operating conditions, customer behavior and collection procedures are examples. Detect and investigate causes before deciding to adapt.
 
+**Context and ask:** The clean-image test validates the model for the observed clean distribution. A new factory camera may preserve the same true classes while changing what the model sees. We should isolate the changed condition to understand whether it affects performance. Darkening the same examples while keeping labels is the notebook's controlled demonstration. It does not simulate every possible real camera shift.
+
 [Supplement] Covariate shift changes P(X), label shift changes class proportions P(Y), concept shift changes P(Y|X). These distinctions can overlap in practice; measuring input drift alone does not establish a change in performance. Connect to Session 9 monitoring and feedback principles.
 
 The lecture notebook darkens the same test images and keeps labels, comparing `clean_metrics` and `shifted_metrics`. This controls the underlying examples and isolates brightness more effectively than comparing unrelated datasets. The professor explicitly says this is a teaching demonstration, not a production-quality benchmark. No actual shifted accuracy was established in the supplied sources.
 
+**Numerical dry run of darkening [Supplement based on cell 20]:** A red-channel raw pixel is 0.8. With source mean .485 and std .229, normalized value is (0.8−.485)/.229≈1.376. Recover raw value by multiplying by std and adding mean. Darken by factor .45: .8×.45=.36. Normalize again: (.36−.485)/.229≈−.546. Simply multiplying 1.376 by .45 would produce .619, not the correctly darkened normalized value. That is why the notebook explicitly reverses normalization before changing brightness.
+
 ## 11. Domain adaptation [Taught; slides 18–19; transcript pp. 31–32]
+
+**How the problem differs from transfer learning generally:** Transfer learning reuses source knowledge for a target task, which may have different labels. Domain adaptation focuses on a mismatch in source and target data distributions, often while preserving the task (for example, classifying the same ten objects under different lighting). Label availability determines which adaptation strategies are feasible.
 
 | Method | Target data | Mechanism |
 |---|---|---|
@@ -278,7 +378,13 @@ Feature alignment reduces differences in source/target representations; domain-a
 
 The actual experiment is **supervised** domain adaptation, not unsupervised. No assumption that adaptation always improves accuracy is justified. If the original test set is reused as an adaptation pool, reserve an untouched final subset before fitting and do not use its metrics to tune choices. For repeated production evaluation, use chronological splits and keep related images or product batches together to avoid leakage.
 
+**Notebook experiment trace:** The original 1,000 test examples are darkened. The first 200 become labeled adaptation data; the remaining 800 are used for before/after evaluation. Head-only adaptation uses four batches per epoch (64+64+64+8) and learning rate .0005. The experiment reuses the 800 as per-epoch validation, so this is not a fully independent final evaluation protocol. Section 17 explains a stronger split. No before/after numerical results are saved.
+
 ## 12. Evaluation metrics [Taught; slide 20; Supplement worked solution]
+
+**Context:** An adaptation method is not useful merely because it trains fewer parameters. We need to ask whether its predictions are good enough for the application. In a factory, incorrectly accepting a defective part and incorrectly rejecting a good part have different costs. The confusion matrix separates these cases.
+
+**How to read it:** Treat defective as the positive class. TP is a detected defect; FN is a missed defect; FP is a good part flagged as defective; TN is a correctly accepted part. Accuracy answers how often we are right overall. Precision answers how trustworthy defect alerts are. Recall answers how many actual defects we catch. F1 balances precision and recall through their harmonic mean. For multiclass CIFAR-10, repeat the calculation treating each class as positive versus all other classes, then macro-average class metrics.
 
 Accuracy=(TP+TN)/(TP+TN+FP+FN); Precision=TP/(TP+FP); Recall=TP/(TP+FN); F1=2×Precision×Recall/(Precision+Recall). A confusion matrix counts predicted versus actual classes. For multi-class tasks, compute class-level metrics one-vs-rest; macro F1 averages class F1 equally, weighted F1 weights by support, micro F1 aggregates counts first. In single-label multiclass classification micro F1 equals accuracy when all classes are included. The slides explicitly request macro F1 for comparisons; spoken micro/macro references are unclear.
 
@@ -292,6 +398,8 @@ Accuracy=(TP+TN)/(TP+TN+FP+FN); Precision=TP/(TP+FP); Recall=TP/(TP+FN); F1=2×P
 Accuracy=85/100=85%; precision=15/25=60%; recall=15/20=75%; F1=30/(30+10+5)=66.67%. Verify counts sum to 100. For defect detection, missed defects may be expensive, so optimize recall subject to acceptable false alarms and latency, not accuracy alone.
 
 **Fair comparison protocol:** same source initialization, train/validation/test split, preprocessing and hardware reporting; tune hyperparameters using validation only; select on validation; report held-out accuracy, macro F1, class recall, trainable count, training time, peak memory and inference latency. Repeat seeds where feasible. Two epochs per approach may not give each strategy its best performance; disclose this limitation. No fabricated comparison table of accuracies.
+
+**Macro-F1 worked question [Supplement]:** Suppose three classes have F1 scores .9, .6 and .3, with supports 80,15,5. Macro F1=(.9+.6+.3)/3=.6. Weighted F1=(80×.9+15×.6+5×.3)/100=.825. Macro averaging exposes poor minority-class performance that a support-weighted measure can hide. These are hypothetical per-class metrics, not recorded CIFAR-10 results.
 
 ## 13. Enterprise case study [PPT slide 22; class manufacturing discussion pp. 7–11, 13, 23]
 
@@ -326,6 +434,16 @@ No. Determine class imbalance, defect recall, false-negative cost, factory-speci
 ### Exam writing strategy
 
 The professor explicitly discourages lengthy generic definitions (transcript p. 34). For a scenario question, identify target task and constraints, choose a method, explain what changes and stays frozen, specify evaluation and justify trade-offs. Write concise applied answers rather than copying the full chapter. A programming-oriented second assignment was proposed, not established as a final assignment requirement in the recording.
+
+### Additional numerical and application-oriented revision [Supplement]
+
+**Q6.** A linear layer has 768 input features and 1,024 outputs. LoRA rank is 8. Find dense and adapter weight counts, excluding biases. **Answer:** dense=1024×768=786,432. A=8×768=6,144; B=1024×8=8,192. Adapter=14,336, about 1.823% of dense count. The frozen base remains.
+
+**Q7.** A company has 100 labeled target images and a strong related pretrained model. Should it immediately full fine-tune? **Answer:** establish a head-only baseline, inspect validation errors and data quality, then compare partial tuning/PEFT if representations are insufficient. Full tuning has greater capacity but higher overfitting and resource risk.
+
+**Q8.** Clean accuracy is 90%, darkened accuracy is 65% on the same 1,000 examples (hypothetical). What is the difference? **Answer:** 25 percentage points or 250 fewer correct predictions. This suggests sensitivity to brightness under the controlled transformation, not proof of all deployment failures. Investigate preprocessing, augmentation and target adaptation on independent evaluation data.
+
+**Q9.** Why does a model with only 2,088 trainable LoRA parameters still execute the ResNet backbone? **Answer:** freezing changes optimization, not the forward architecture. The adapter corrects the base classifier output using features that still need to be computed by the backbone.
 
 ## 15. Coverage audit and missing references
 
