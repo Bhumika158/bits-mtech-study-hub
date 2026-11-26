@@ -343,7 +343,7 @@ The professor explicitly discourages lengthy generic definitions (transcript p. 
 ### Required next inputs
 
 - **Received:** Session 11 original notebook, all 31 cells; saved outputs are still unavailable.
-- **High priority:** Session 10 slides/transcript and CNN feature-extraction code (convolution, pooling, ResNet-18). Session 11 explicitly assumes this material.
+- **Received:** [Session 10 transcript and master reference](SESSION-10-Representation-Learning.md). Original CNN/ViT screen examples or notebook remain optional.
 - **Recommended:** Professor's mid-semester model answers (announced near class end) and course handout, for applied exam style and coverage.
 - Optional: any LoRA numerical video/reference linked in the notebook or LMS. The transcript refers to videos but provides no identifiable URLs.
 
@@ -821,4 +821,7 @@ Do not recreate lora_backbone.fc after loading initial_state if the intended com
 
 ### D. Evidence and coverage
 
-The original notebook is included unchanged; fixes are suggested here, not silently applied. All 12 notebook sections and all code cells have been covered. No notebook output is saved and no end-to-end training was run for this review. Session 10 remains missing; a completed output export is optional if actual lecture metrics are needed.
+The original notebook is included unchanged; fixes are suggested here, not silently applied. All 12 notebook sections and all code cells have been covered. No notebook output is saved and no end-to-end training was run for this review. Session 10 transcript is now integrated; a completed output export is optional if actual lecture metrics are needed.
+
+
+Prerequisite update: [Session 10 — Representation Learning](SESSION-10-Representation-Learning.md) now covers the preceding lecture in depth, including convolution and pooling dry runs, ViT, NLP and projection layers.
