@@ -22,3 +22,7 @@ Start here. The notes are designed to be read without recordings or slides, and 
 ## Study approach
 
 Read the full question before its solution. Understand the architecture and learning signal before memorizing code. Reproduce numerical calculations and tensor shapes. Explain which strategy you would use in a real scenario, why, how you would validate it and what could fail. Preserve instructor notation and explicitly label independent corrections. Extend these existing session references as further source material arrives.
+
+## MLOps practical reference (DATA303)
+
+[All 12 supplied MLOps labs — master reference](MLOPS-PRACTICALS.md). Covers DVC, MLflow, Docker, FastAPI, Streamlit, Flask/Render, JWT, benchmarking, Prefect, SHAP, Prometheus/Grafana and Evidently. Separate supplementary track; formal AI exam scope unconfirmed. Includes source workflow, reconstructed code, worked examples, deliverables and implementation corrections. These files do not supply Session 10 CNN/ViT code.
