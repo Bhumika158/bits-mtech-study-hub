@@ -4,8 +4,8 @@ Start here. The notes are designed to be read without recordings or slides, and 
 
 | Session | Read | Coverage |
 |---|---|---|
-| 9 — October 3 | [Learning Systems](SESSION-09-Learning-Systems.md) | Supervised, unsupervised, self-supervised, RL, inductive bias and production system design; later slides not confirmed taught |
-| 10 | Pending source material | CNN, convolution, pooling and feature extraction (inferred from Session 11 recap) |
+| 9 — October 3 | [Learning Systems](SESSION-09-Learning-Systems.md) | Supervised, unsupervised, self-supervised, RL, inductive bias and production system design; later slides continued in Session 10; see coverage audit |
+| 10 — October 10 | [Representation Learning and AI System Design](SESSION-10-Representation-Learning.md) | CNN, pooling, ViT, NLP, embeddings, RL, hybrid systems, bias, drift and design framework |
 | 11 — October 17 | [Transfer Learning](SESSION-11-Transfer-Learning.md) | ResNet-18, CIFAR-10, feature extraction, fine-tuning, PEFT/LoRA, domain shift, metrics, eight notebook discussion questions, complete code walkthrough and audit |
 
 ## Practical learning
@@ -14,7 +14,7 @@ Start here. The notes are designed to be read without recordings or slides, and 
 
 ## Missing references
 
-- Session 10 transcript and PPT, and CNN notebook if available.
+- Session 10 transcript received; original screen-shared CNN/pooling matrices, architecture diagrams or Python references if available.
 - Session 11 executed notebook/output export, optional for reproducing classroom measurements; source is complete.
 - Session 9 cluster illustrations or referenced embedding/vector code, if available.
 - Course handout and mid-semester model answers, useful for syllabus and exam style.
