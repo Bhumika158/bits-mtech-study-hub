@@ -5,6 +5,8 @@ BITS Pilani WILP | SS ZG662 | Dr. Minati Rath | 10 October 2026 | Recording 1:49
 [Master index](README.md) · [Session 9: Learning Systems](SESSION-09-Learning-Systems.md) · [Session 11: Transfer Learning](SESSION-11-Transfer-Learning.md)
 
 ## Reading guide
+**How to use the illustrations:** The Mermaid diagrams and numerical grids are embedded here, adjacent to their explanations. They render in GitHub's Markdown preview; the numeric grids and surrounding prose remain usable without Mermaid. All diagrams are supplementary teaching illustrations, not reproductions of unavailable screen-shared slides. Interactive controls from the chat are represented as fixed worked cases in GitHub.
+
 Source: October 10 transcript, 30 pages, and the previously supplied Session 9 learning-mechanisms deck for the continuing discussion. No separate Session 10 PPT or code has been supplied. **[Taught]** denotes concepts explicitly discussed, **[Supplement]** denotes independent explanatory mathematics, code or examples. Screen-shared matrices and architecture graphics are not fully recoverable from speech; do not treat reconstructed numerical examples as the original. The lecture breaks around 20–22 minutes and 1:02–1:14; image discussion ends around 49 minutes. This chapter bridges the learning signals of Session 9 and model adaptation in Session 11.
 
 ## 0. The big picture — why this lecture follows Session 9
@@ -16,6 +18,19 @@ The first half of this class develops a pipeline from pixels to features to clas
 Use the following mental model throughout:
 
 Raw input → representation → task-specific model → decision → operational outcome → feedback.
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart LR
+ A["Raw input"] --> B["Encoder / representation"]
+ B --> C["Task-specific model"]
+ C --> D["Decision"]
+ D --> E["Operational outcome"]
+ E --> F["Feedback"]
+ F -. "future training" .-> C
+```
+
 
 Each arrow is a design decision. A good representation can be reused, but no representation preserves everything. The next class (Session 11) asks how to adapt a pretrained representation without relearning everything.
 
@@ -114,6 +129,20 @@ If pixel values are divided by 255, white becomes (1,1,1), red (1,0,0). This is 
 **Why not just store fewer pixels?** Resizing reduces the resolution, whereas feature extraction transforms values to emphasize task-relevant patterns. They are different. A small photograph may still be recognizable as a cat, but a tiny crack in a product may disappear when resized. There is no universal compression ratio that preserves all possible downstream tasks.
 
 ### 2.1 From pixels to a meaningful pattern [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["2 × 2 RGB photograph"] --> R["Red channel: 2 × 2"]
+ A --> G["Green channel: 2 × 2"]
+ A --> B["Blue channel: 2 × 2"]
+ R --> T["Tensor: 3 × 2 × 2"]
+ G --> T
+ B --> T
+ T --> N["Batch of 64: 64 × 3 × 2 × 2"]
+```
+
 **Question:** A 28×28 grayscale image depicts a vertical dark-to-light boundary. What information does the computer initially receive?
 
 **Given:** each pixel is an intensity, not an object label. For illustration, three neighboring rows all contain values [0,0,255,255].
@@ -139,6 +168,23 @@ A filter is not a second photograph. It is a set of coefficients defining how to
 For RGB, each filter contains a separate kernel slice for each input channel; sum contributions over all three channels before adding one bias. Six filters yield six feature maps, not eighteen. In deeper layers the channels are learned features rather than literal red, green and blue.
 
 ### A first edge-detection example before the full dry run [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ subgraph U["Uniform brightness"]
+ U1["20 20 20<br/>20 20 20<br/>20 20 20"] --> U2["Each row: −20 + 0 + 20 = 0"]
+ U2 --> U3["Response = 0"]
+ end
+ subgraph E["Brightness boundary"]
+ E1["20 20 80<br/>20 20 80<br/>20 20 80"] --> E2["Each row: −20 + 0 + 80 = 60"]
+ E2 --> E3["Response = 180"]
+ end
+ K["Same filter in both cases:<br/>−1 0 1<br/>−1 0 1<br/>−1 0 1"] --> U1
+ K --> E1
+```
+
 
 **Question:** Why would a matrix of negative and positive numbers detect an edge?
 
@@ -176,6 +222,21 @@ The result highlights positive horizontal intensity changes (vertical edges). Th
 **Interpretation of the preceding dry run:** a response of 16 means a stronger positive horizontal intensity gradient than 12 for this particular filter. It does not mean sixteen pixels were found, and it is not a class probability. Negative responses indicate the opposite gradient direction. The output has four values because a 3×3 window fits at two horizontal and two vertical positions in a 4×4 grid.
 
 ### 3.1.1 Explicit window positions [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ I["Input 4 × 4<br/>1 2 4 6<br/>2 3 5 7<br/>3 4 6 8<br/>4 5 7 9"] --> P1["Window 1: rows 1–3, cols 1–3<br/>1 2 4 / 2 3 5 / 3 4 6<br/>Response 12"]
+ I --> P2["Window 2: rows 1–3, cols 2–4<br/>2 4 6 / 3 5 7 / 4 6 8<br/>Response 16"]
+ I --> P3["Window 3: rows 2–4, cols 1–3<br/>2 3 5 / 3 4 6 / 4 5 7<br/>Response 12"]
+ I --> P4["Window 4: rows 2–4, cols 2–4<br/>3 5 7 / 4 6 8 / 5 7 9<br/>Response 16"]
+ P1 --> O["Output 2 × 2<br/>12 16<br/>12 16"]
+ P2 --> O
+ P3 --> O
+ P4 --> O
+```
+
 Use one-based coordinates for hand calculations. The four windows start at (1,1), (1,2), (2,1), (2,2). The output value Y[1,2] uses input rows 1–3 and columns 2–4; the kernel remains identical. In Python zero-based coordinates these starts become (0,0),(0,1),(1,0),(1,1).
 
 For the first window, show the intermediate matrix of products:
@@ -214,6 +275,19 @@ Original           Padded
 A 3×3 kernel with stride 1 now produces 3×3, whereas without padding it produces 1×1. Padding permits edge locations to contribute but introduces artificial boundary values.
 
 ### 3.2.2 How multiple input channels are combined [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["RGB input: 10, 20, 30"] --> B["Filter A: 1, 0, −1<br/>bias 2"]
+ A --> C["Filter B: 0, 1, 1<br/>bias 0"]
+ B --> D["10 − 30 + 2 = −18"]
+ C --> E["20 + 30 = 50"]
+ D --> F["Output channel 1: −18"]
+ E --> G["Output channel 2: 50"]
+```
+
 **Question:** A 1×1 RGB patch is [10,20,30]. Filter A has channel weights [1,0,−1] and bias 2; filter B has [0,1,1] and bias 0. Find the outputs.
 **Solution:** A=10−30+2=−18; B=20+30=50. One spatial location yields TWO outputs, one per filter. ReLU would turn −18 into 0 and keep 50. Each output filter sees all three channels. For a 3×3 RGB filter, there are 3×3×3=27 weights plus one bias. For 16 such filters there are 16×28=448 parameters. This explains where the channel factor comes from in the formula.
 
@@ -224,6 +298,19 @@ ReLU [Supplement] applies max(0,x) elementwise, introducing nonlinearity. Withou
 **Transition:** Convolution creates responses that are more meaningful than raw pixel intensity, but dozens of filters can create a large feature tensor. We now need to preserve useful evidence while reducing the spatial grid. This motivates pooling, not because every convolution necessarily shrinks an image but because later computation can benefit from downsampling.
 
 ### 3.4 How does a CNN learn filters instead of relying on Sobel? [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Image + known label"] --> B["Forward pass using current filters"]
+ B --> C["Predicted logits"]
+ C --> D["Loss against true label"]
+ D --> E["Backpropagation: calculate gradients"]
+ E --> F["Optimizer: update trainable coefficients"]
+ F --> B
+```
+
 
 Sobel is a handcrafted example with known coefficients. In a trainable CNN, filter coefficients normally start from an initialization or a pretrained checkpoint. The forward pass produces feature maps and a class prediction; a loss measures the error against the label. Backpropagation computes how changes in each trainable coefficient affect the loss, and an optimizer changes coefficients to reduce it.
 
@@ -256,6 +343,27 @@ Average pooling: [[4.25,5.75],[4.25,3.5]]. Minimum pooling: [[2,3],[1,2]]. Globa
 **Interpretation:** A maximum of 9 means at least one strong feature response appeared in that 2×2 region. The exact location within the region is lost. Average pooling retains the overall response level, while max pooling emphasizes the strongest response. Neither is universally better. If a tiny defect is important, downsampling can eliminate it; test recall at the actual defect scale.
 
 ### 4.1.1 All pooling calculations, not just the final matrix [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["4 × 4 feature map"] --> B["Top-left<br/>2 2 / 9 4"]
+ A --> C["Top-right<br/>7 7 / 3 6"]
+ A --> D["Bottom-left<br/>8 5 / 3 1"]
+ A --> E["Bottom-right<br/>2 4 / 2 6"]
+ B --> F["Max 9"]
+ C --> G["Max 7"]
+ D --> H["Max 8"]
+ E --> I["Max 6"]
+ F --> J["Max pooled output<br/>9 7<br/>8 6"]
+ G --> J
+ H --> J
+ I --> J
+ A -. "alternative: average each window" .-> K["Average output<br/>4.25 5.75<br/>4.25 3.50"]
+ A -. "alternative: minimum each window" .-> L["Minimum output<br/>2 3<br/>1 2"]
+```
+
 From the reconstructed classroom matrix above, divide the 16 cells into four groups. For top-left, max=9, min=2, average=(2+2+9+4)/4=4.25. For top-right, max=7, min=3, average=(7+7+3+6)/4=5.75. Bottom-left average=(8+5+3+1)/4=4.25; bottom-right=(2+4+2+6)/4=3.5. Global average takes all 16 cells together, so (17+23+17+14)/16=4.4375. Global maximum is 9. Local pooling returns a grid; global pooling returns one value per channel.
 
 **Question:** If six 24×24 feature maps enter a 2×2 pooling layer with stride 2, what changes? Each channel becomes 12×12. Total values drop from 24×24×6=3456 to 12×12×6=864, a fourfold reduction. Number of channels remains six. No new learnable weights are introduced.
@@ -278,6 +386,24 @@ Total = 34,622. Conv2 =16×(25×6+1); dense =256×120+120; final=120×10+10. Fla
 A classifier can train the entire CNN end-to-end, not only dense layers, unless the backbone is frozen (Session 11).
 
 ### 4.2.1 Detailed layer-by-layer solution [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ I["Input image: 28 × 28 × 1"] --> C1["Conv1: 6 filters, 5 × 5<br/>24 × 24 × 6<br/>156 parameters"]
+ C1 --> R1["ReLU: shape unchanged"]
+ R1 --> P1["Max pool: 2 × 2, stride 2<br/>12 × 12 × 6"]
+ P1 --> C2["Conv2: 16 filters, 5 × 5 × 6<br/>8 × 8 × 16<br/>2,416 parameters"]
+ C2 --> R2["ReLU: shape unchanged"]
+ R2 --> P2["Max pool: 2 × 2<br/>4 × 4 × 16"]
+ P2 --> F["Flatten: 256 values"]
+ F --> D["Dense: 120 outputs<br/>30,840 parameters"]
+ D --> O["Classifier: 10 logits<br/>1,210 parameters"]
+ O --> S["Softmax for probability interpretation"]
+ S --> Y["Predicted class"]
+```
+
 The architecture problem above asks us to track TWO quantities separately: output activations (values calculated for an image) and trainable parameters (weights reused across images). Do not confuse them.
 
 1. Input: 28×28 grayscale =784 raw values. No parameters.
@@ -316,6 +442,21 @@ Imagine one photograph contains two dogs playing on a beach. A classifier might 
 A feature store is not necessarily a vector database. The former manages reusable features and lineage; the latter indexes vectors for nearest-neighbor retrieval. Neither replaces original images if a future task needs details discarded by the encoder. This explains the professor's concern about multiple encoders and separate feature versions.
 
 ### 5.2 The professor's multimodal example as a complete design problem [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Raw image + source ID"] --> B["Preprocessing"]
+ B --> C["Image encoder checkpoint"]
+ C --> D["Versioned reusable features"]
+ D --> E["Classifier → class labels"]
+ D --> F["Captioning model → sentence"]
+ D --> G["Aligned retrieval index → existing images or text"]
+ H["Text query"] --> T["Aligned text encoder"]
+ T --> G
+```
+
 **Situation:** An organization holds one million photographs. It wants four capabilities: classify animals, generate a caption, search images with a text query and retrieve related text from an image.
 
 **Why one class label is insufficient:** The label "dog" does not say whether two dogs are playing, whether the location is a beach or whether a person is present. The tasks need different outputs and potentially different detail.
@@ -338,6 +479,28 @@ CNN uses sliding filters/local shared weights; ViT divides image into patches, f
 Attention [Supplement]: Q=XWq, K=XWk, V=XWv; softmax(QKᵀ/sqrt(dk))V. Each query compares with keys to weight values. For N=196 patches the attention score matrix per head is 196×196 (plus special tokens if used). ViT can capture long-range relationships but attention cost increases with token count; CNN locality is a useful prior and can be more data-efficient. Neither architecture is universally superior.
 
 ### 6.0 A complete miniature patch-token example [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ I["4 × 4 image<br/>1 2 | 5 6<br/>3 4 | 7 8<br/>9 10 | 13 14<br/>11 12 | 15 16"] --> A["Patch 1: 1,2,3,4"]
+ I --> B["Patch 2: 5,6,7,8"]
+ I --> C["Patch 3: 9,10,11,12"]
+ I --> D["Patch 4: 13,14,15,16"]
+ A --> P1["Projected: 4,6"]
+ B --> P2["Projected: 12,14"]
+ C --> P3["Projected: 20,22"]
+ D --> P4["Projected: 28,30"]
+ P1 --> S["Sequence: 4 tokens × 2 dimensions"]
+ P2 --> S
+ P3 --> S
+ P4 --> S
+ S --> POS["Add position vectors; optional class token"]
+ POS --> ENC["Transformer encoder"]
+ ENC --> H["Classification head"]
+```
+
 **Problem:** A CNN slides a filter to detect local patterns. A Vision Transformer instead needs a sequence of tokens, analogous to a sentence. How do we turn an image into a sequence?
 
 Take a 4×4 grayscale image, divided into nonoverlapping 2×2 patches:
@@ -363,6 +526,23 @@ Add a positional vector to each token so the encoder can distinguish the top-lef
 For a miniature attention example, suppose one query has scaled similarity scores [2,0] to two keys. Softmax gives approximately [.881,.119]. If the corresponding scalar values are 10 and 2, their weighted sum is .881×10+.119×2≈9.05. This illustrates weighted information aggregation, not a full ViT layer. Real attention uses vectors, multiple heads, projections, residual connections and normalization.
 
 ### 6.2 Attention from the beginning — query, key and value [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ X["Patch token matrix X"] --> Q["Q = X Wq"]
+ X --> K["K = X Wk"]
+ X --> V["V = X Wv"]
+ Q --> S["Q × transpose(K)"]
+ K --> S
+ S --> D["Divide by sqrt(key dimension)"]
+ D --> A["Row-wise softmax: attention weights"]
+ A --> O["Attention weights × V"]
+ V --> O
+ O --> Z["Contextualized token representations"]
+```
+
 Think of each patch token as carrying information about a region. It generates three learned projections: query (what information this token seeks), key (how another token can be matched), and value (what information that other token supplies). These are mathematical roles, not literal natural-language questions.
 
 **Complete miniature example:** Two tokens have representations [1,0] and [0,1]. For simplicity set all three projection matrices to identity. Then Q, K, V are each [[1,0],[0,1]]. QK-transpose = [[1,0],[0,1]]. Divide by sqrt(2) because key width is two. Each row becomes [.707,0] or [0,.707]. Row-wise softmax gives approximately [.67,.33] and [.33,.67]. Multiply by V: token 1 receives [.67,.33], token 2 receives [.33,.67]. Each output is a weighted combination of token values. In real networks Q/K/V are learned and context-dependent; multi-head attention learns several relationship types.
@@ -393,6 +573,18 @@ This is a supplementary explanation of the architecture, not a claim that the pr
 VGG-16 classroom example: input 224×224×3, 64 filters yield 224×224×64 with appropriate padding, pooling reduces spatial dimensions, dense classifier ends in 1,000 ImageNet outputs. [Supplement standard shape trace] Conv blocks 64,128,256,512,512 channels; after each pool spatial dimensions 112,56,28,14,7 respectively; final 7×7×512 flatten=25,088; dense 4096→4096→1000. VGG-16 has 16 weighted layers, not counting pooling/ReLU as separate weighted layers. Model marketplaces distribute pretrained checkpoints; verify license, preprocessing and weights. Session 11 compares adaptation strategies in detail.
 
 ### 7.1 Why pretrained weights matter [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart LR
+ A["Large source dataset"] --> B["Train encoder + source classifier"]
+ B --> C["Save learned weights"]
+ C --> D["Reuse encoder on target images"]
+ D --> E["New target classifier"]
+ E --> F["Validate; fine-tune if justified"]
+```
+
 A network architecture is a blueprint; weights are the learned numerical settings. Downloading ResNet's architecture with random weights is not equivalent to downloading a pretrained checkpoint. For five household objects, reuse an appropriate checkpoint and replace its old classification head with five outputs. First test fixed features, then selectively adapt if validation indicates they are insufficient. Session 11 supplies the actual experiment and code.
 
 ## 8. Text processing and language tasks [Taught, pp. 17–18]
@@ -403,6 +595,21 @@ NLP = Natural Language Processing (umbrella); NLU = Natural Language Understandi
 Splitting "the payment was not approved" into tokens makes the text computationally accessible, but token boundaries alone do not establish meaning. The word "not" changes the obligation or decision. A contextual encoder can represent surrounding relationships; task-specific learning may then identify an obligation, classify a risk or retrieve a similar clause. Avoid treating preprocessing steps such as stopword removal as mandatory across all NLP systems.
 
 ### 8.2 A complete text preprocessing example [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["The customer did not approve the payment"] --> B["Tokenization"]
+ B --> C["Token IDs"]
+ C --> D["Embedding / contextual encoder"]
+ D --> E["Document representation"]
+ E --> F["Classification"]
+ E --> G["Retrieval"]
+ E --> H["Extraction"]
+ B -. "keep meaningful negation" .-> D
+```
+
 Raw text: "The customer did not approve the payment." A simple word tokenizer produces ["The","customer","did","not","approve","the","payment"]. A vocabulary can assign each token a numerical ID. Those IDs are identifiers, not semantic distances: ID 10 is not necessarily closer in meaning to ID 11 than ID 50. An embedding lookup or contextual encoder converts tokens into learned vectors. A document-level representation may then be formed by pooling or using a designated token.
 
 A simple bag-of-words example with vocabulary [customer, approve, payment, not] represents "customer approve payment" as [1,1,1,0] and "customer not approve payment" as [1,1,1,1]. Removing "not" makes both vectors identical despite opposite intent. This illustrates the risk of aggressive preprocessing. Modern contextual encoders can model ordering and negation, but still need evaluation. The professor introduced text cleaning/tokenization and general/domain/task-specific representation; this toy numerical example is additional.
@@ -429,6 +636,25 @@ For A=(3,4) and C=(4,−3), dot product=12−12=0 and cosine=0. For D=(−3,−4
 **Deployment implication:** when an encoder or projection changes, previously stored vectors may no longer share compatible coordinates. Version the pair and rebuild or migrate the index. Evaluate retrieval with held-out matched pairs rather than relying on vector length.
 
 ### 9.2 From 2,048 and 768 dimensions to aligned retrieval — full engineering example [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ I["Image"] --> IE["Image encoder: 2,048 values"]
+ T["Text"] --> TE["Text encoder: 768 values"]
+ IE --> IP["Projection: 512 × 2,048"]
+ TE --> TP["Projection: 512 × 768"]
+ IP --> IV["512-dimensional image vector"]
+ TP --> TV["512-dimensional text vector"]
+ IV --> S["Aligned shared space"]
+ TV --> S
+ S --> C["Cosine similarity"]
+ C --> R["Rank permitted candidates"]
+ P["Matched / mismatched training pairs"] -. "learn alignment" .-> IP
+ P -. "learn alignment" .-> TP
+```
+
 The professor's numbers are illustrative encoder outputs, not universal sizes for VGG or every text model. The image encoder may yield a 2,048-element column vector; text encoder yields 768. A 512×2,048 matrix multiplies the image vector and a 512×768 matrix multiplies the text vector. Both produce 512-element outputs. Add a 512-element bias to each if used. Parameter counts are 512×2,048+512=1,049,088 and 512×768+512=393,728. Total=1,442,816. If instead projecting only text up to 2,048, matrix shape is 2,048×768, with 1,572,864 weights plus optional biases. Increasing dimension does not manufacture new independent semantic evidence.
 
 **Why equal dimension is not enough:** One encoder could place animal content on coordinate 1 and another place it on coordinate 2. Same length, wrong correspondence. Train or reuse jointly aligned encoders/projections. For paired images and captions, a contrastive objective can encourage matched pairs to score higher than mismatches.
@@ -460,6 +686,16 @@ Reward hacking: optimize average delivery time by favoring short orders, starvin
 Exploit known good action vs explore alternatives. Simulation exploration is cheaper than live experimentation; restrict action space, use approvals, offline learning. Offline dataset contains (s,a,r,s') from historical behavior. Rare/unseen actions lack reliable evidence; distribution shift and extrapolation error can produce unsupported policy decisions. Counterfactual: what would have happened under another action? Not directly observable for the same event. Safety constraints: learned policy → constraint checks → allowed action → environment. See Session 9 for explicit slide details. Formal Q-learning update not demonstrated here; do not attribute to professor.
 
 ### 11.0 One complete interaction trace [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart LR
+ S0["S0: location A, battery 80%"] -->|"Move right; reward −1"| S1["S1: location B, battery 79%"]
+ S1 -->|"Move forward; reward −1"| S2["S2: destination"]
+ S2 -->|"Deliver; reward +10"| S3["S3: order complete"]
+```
+
 The warehouse robot begins in state S0={location A, battery 80%, one order pending}. It chooses move-right, travels one unit, receives −1, and reaches S1 with battery 79%. It chooses move-forward, travels one more unit, receives −1, and reaches S2. It completes the order, receives +10, reaches terminal S3. Undiscounted cumulative reward=−1−1+10=8. With discount .9, return from S0=−1+.9(−1)+.9²(10)=6.2.
 
 | Time | State | Action | Reward | Next state |
@@ -481,6 +717,22 @@ Generative AI: two responses may both be factual, but differ in clarity, usefuln
 **Why hybrid design is necessary:** Perception, prediction and planning may each be accurate on their own evaluation sets yet fail when combined because their timing, coordinate systems or uncertainty assumptions differ. The professor's lip-movement and speech example makes this concrete: both streams can be individually correct but visibly out of sync. Evaluate the interfaces and end-to-end outcome, not just component metrics.
 
 ### 12.1 Hybrid driving and human feedback — what each stage actually does [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Sensor observations"] --> B["Reusable visual representation"]
+ B --> C["Supervised perception"]
+ C --> D["Trajectory prediction"]
+ D --> E["Sequential planning"]
+ E --> F{"Safety and rule checks"}
+ F -->|"Allowed"| G["Execute action"]
+ F -->|"Not allowed"| E
+ G --> H["New observations"]
+ H --> B
+```
+
 A driving system sees camera observations. A self-supervised encoder can learn reusable visual features; a supervised detector identifies vehicles or pedestrians; a prediction component estimates where they may move; a planner considers candidate actions over time; a constraint layer checks applicable safety and traffic requirements. For instance, if the perception component estimates a pedestrian crossing, the prediction and planning components must use that uncertainty rather than simply treating the road as clear. Not every component is necessarily a reinforcement learner, and not every real system uses this exact architecture.
 
 In generative AI, a prompt may receive two factually acceptable answers: A gives a lengthy generic definition; B addresses the exact user's situation with a concise worked example. Evaluators may prefer B for usefulness. A pairwise preference record stores prompt, response A, response B, chosen preference and ideally rationale/uncertainty. It is a learning signal, not proof of objective truth. A rubric might separately score factuality, relevance and safety. Evaluator disagreement warrants calibration and quality checks. This connects directly to Session 9's human labels as measurements.
@@ -519,6 +771,19 @@ Track data/model/policy versions, observed outcomes, label delays and operationa
 **Question:** Recommendation CTR improves 10% but purchases decline. Is model successful? **Answer:** Ranking metric may improve while business metric declines; examine position bias, conversion, exposure and cost. Define appropriate objectives and evaluation unit; test changes with controlled evaluation.
 
 ### 14.1 Four drift types using one fraud example [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Model and ranking policy"] --> B["Items exposed to users"]
+ B --> C["User clicks and purchases"]
+ C --> D["Observed training data"]
+ D --> E["Retraining / evaluation"]
+ E --> A
+ C --> F["Business outcome: conversion and revenue"]
+```
+
 Use the course terminology below; industry usage of "model drift" can vary.
 
 - Data drift: incoming transactions shift toward mobile payments; P(X), the distribution of inputs, changes.
@@ -539,6 +804,21 @@ Before algorithm selection specify outcome, learning signal, feedback delay, dec
 **Solution:** define useful retrieval as relevant photos within top K; use paired captions or other appropriate data-derived learning signals; train or reuse image/text encoders with aligned projections; version and store embeddings; rank candidates by similarity; assess Recall@K on held-out queries and monitor user feedback with awareness of exposure bias. Add authorization filters before returning documents. If feedback changes after a ranking policy update, distinguish policy effects from actual data drift. If a new camera changes image quality, investigate domain shift before adaptation. This combines representation, downstream contract, evaluation and feedback.
 
 ### 15.2 What each step of the training workflow produces [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Business outcome and constraints"] --> B["Learning objective and data"]
+ B --> C["Preprocessing and training"]
+ C --> D["Candidate experiments"]
+ D --> E["Validation / hyperparameter selection"]
+ E --> F["Independent test"]
+ F --> G["Deployment"]
+ G --> H["Monitoring and feedback"]
+ H --> B
+```
+
 A learning objective defines the task and measurable criterion. Data collection provides examples or interactions. Preprocessing converts them to consistent model inputs. Training adjusts parameters. Experimentation compares candidate configurations, hyperparameter optimization selects settings on validation evidence, and model selection chooses a candidate subject to constraints. Final evaluation uses untouched test data. Deployment makes the selected model accessible to the application. Monitoring observes outcomes and feedback, which may motivate a new training cycle.
 
 Example: for a factory defect system, objective is high defect recall under latency and false-alarm constraints; dataset consists of labeled photographs grouped by production batch; experiments compare frozen and fine-tuned encoders; validation selects configuration; test checks held-out batches; deployment tracks camera and model versions; monitoring catches degraded recall. The twelve supplied MLOps labs relate to how such workflows can be made reproducible, served and monitored, but are separately identified as DATA303 materials in the study hub.
