@@ -4,6 +4,8 @@ BITS Pilani | SS ZG662 | Dr. Minati Rath | 17 October 2026
 
 ## Reading guide and source boundaries
 
+**Visual study guide:** Mermaid illustrations are embedded next to their concepts. They are supplementary diagrams derived from the explanations and worked examples below, not original classroom screenshots or measured experiment results. Numeric tables and text remain available if the preview does not render Mermaid.
+
 Sources: `Session11_TransferLearning.pptx` (23 slides) and `Introduction to Artificial Intelligence Systems (S1-26_SSZG662) (1).docx` (34 transcript pages, recording 1:39:54). **[Taught]** means discussed in the transcript; **[PPT]** means supported by slides; **[Supplement]** means independently added explanation, calculation or illustrative code, not the instructor's exact notebook. The original 31-cell notebook is now available; see the integrated practical walkthrough below. No saved execution outputs are present. The preceding [Session 10 reference](SESSION-10-Representation-Learning.md) is now available. This chapter can be read independently using the prerequisite refresher below.
 
 ## 0. Start here — what problem are we solving in this lecture?
@@ -22,6 +24,19 @@ The lecture's notebook gives a controlled teaching experiment: take ImageNet-pre
 Do not memorize the methods as unrelated acronyms. Each method solves a particular resource, data or generalization problem.
 
 ## 1. Why transfer learning? [Taught; slides 3–5; transcript pp. 1–11]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Large ImageNet source dataset"] --> B["Train ResNet-18"]
+ B --> C["Learned backbone + 1,000-class head"]
+ C --> D["Retain pretrained backbone"]
+ D --> E["Replace head with 10-class classifier"]
+ E --> F["Train / adapt on CIFAR-10"]
+ F --> G["Evaluate target performance"]
+```
+
 
 **Question:** A manufacturing company wants to classify product images as defective or acceptable. It has limited labeled data and computing resources. Can it reuse a network originally trained on photographs of animals and vehicles?
 
@@ -59,9 +74,38 @@ An RGB image is a grid of three color channels. Convolution applies a small lear
 
 ### 2.1 Residual connections
 
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart LR
+ X["Input x = 3"] --> F["Learned residual F(x) = 0.5"]
+ X --> S["Shortcut x = 3"]
+ F --> A["Add"]
+ S --> A
+ A --> Y["Output 3.5 before activation"]
+```
+
+
 A residual block learns a transformation F(x) and adds a shortcut x: y = F(x) + x, usually followed by activation. If shapes differ, a projection can align them. The shortcut helps information and gradients travel through deep networks. ResNet means Residual Network. The standard 18-layer naming counts the main 17 convolutional layers plus the final fully connected layer; it is not a count of every operation, normalization, activation or shortcut projection.
 
 ### 2.2 Architecture and dimensions [Supplement: standard TorchVision ResNet-18]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ I["RGB: 3 × 224 × 224"] --> C["Conv1 + BN + ReLU: 64 × 112 × 112"]
+ C --> P["Max pool: 64 × 56 × 56"]
+ P --> L1["layer1: 64 × 56 × 56"]
+ L1 --> L2["layer2: 128 × 28 × 28"]
+ L2 --> L3["layer3: 256 × 14 × 14"]
+ L3 --> L4["layer4: 512 × 7 × 7"]
+ L4 --> G["Global average pool: 512 × 1 × 1"]
+ G --> F["Flatten: 512 features"]
+ F --> O["Original head: 1,000 logits"]
+ F --> N["Replacement head: 10 logits"]
+```
+
 
 For a 224×224 RGB input, the standard architecture has the following approximate shape progression (batch dimension omitted):
 
@@ -92,6 +136,22 @@ Early layers often capture general edges and textures; later layers often captur
 
 ## 3. ImageNet versus CIFAR-10 [Taught; slide 7; transcript pp. 3–8, 16–18]
 
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["CIFAR-10: 60,000 images"] --> B["Official training pool: 50,000"]
+ A --> C["Official test pool: 10,000"]
+ B --> D["Train: 2,500"]
+ B --> E["Validation: 500"]
+ C --> F["Test: 1,000"]
+ D --> G["Resize, random flip, tensor, normalize"]
+ E --> H["Resize, tensor, normalize"]
+ F --> H
+ D -. "independent sampling may overlap" .-> E
+```
+
+
 | Property | ImageNet source | CIFAR-10 target |
 |---|---|---|
 | Classes | 1,000 for the pretrained classifier | 10 |
@@ -109,6 +169,17 @@ The teaching experiment uses only 2,500 training, 500 validation and 1,000 test 
 
 ### Worked question: changing the classifier [Taught + Supplement calculation]
 
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart LR
+ A["512 features"] --> B["Original head: 512 × 1,000 + 1,000 = 513,000"]
+ A --> C["New head: 512 × 10 + 10 = 5,130"]
+ B --> D["Remove source classifier"]
+ C --> E["Train target classifier"]
+```
+
+
 **Given:** a 512-dimensional feature vector and 10 target classes. **Find:** trainable parameters in the new linear head, including bias.
 
 Each output requires 512 weights and one bias. Thus 10×512+10 = **5,130**. The original 1,000-class head has 512,000+1,000 = 513,000 parameters. Standard TorchVision ResNet-18 has 11,689,512 parameters with its original head; after replacement, 11,689,512−513,000+5,130 = **11,181,642**. Trainable proportion for head-only training = 5,130/11,181,642×100 ≈ **0.0459%**. The lecture reports about 0.04%; the transcript also inconsistently refers to 17 million parameters. The standard model calculation is a supplementary correction, not a verified notebook printout.
@@ -116,6 +187,22 @@ Each output requires 512 weights and one bias. Thus 10×512+10 = **5,130**. The 
 **Interpretation of the parameter calculation:** Each of ten classes needs one score. A linear layer computes that score as a weighted sum of 512 features plus one bias. The weights form a matrix with ten rows and 512 columns. Thus 10×512 counts weights and +10 counts biases. The remaining backbone still has over eleven million parameters even if it is frozen. The trainable percentage answers a training-cost question, not how much of the model executes during inference.
 
 ## 4. Three baseline strategies [Taught; slides 6–9; transcript pp. 11–13, 17–27]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Same pretrained starting state"] --> B["Feature extraction"]
+ A --> C["Partial fine-tuning"]
+ A --> D["Full fine-tuning"]
+ B --> B1["Frozen backbone; train FC<br/>5,130 trainable"]
+ C --> C1["Frozen earlier stages; train layer4 + FC<br/>8,398,858 trainable"]
+ D --> D1["Train all parameters<br/>11,181,642 trainable"]
+ B1 --> E["Compare on validation / held-out test"]
+ C1 --> E
+ D1 --> E
+```
+
 
 ```text
                     early stages     final stage    new head
@@ -190,6 +277,21 @@ Expected standard counts (analytical, not observed notebook runs): feature 5,130
 
 ## 5. What actually happens during training? [Supplement linked to transcript pp. 17–27]
 
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Batch: 64 × 3 × 224 × 224"] --> B["Forward pass"]
+ B --> C["Logits: 64 × 10"]
+ D["Labels: 64 class indices"] --> E["Cross-entropy: scalar loss"]
+ C --> E
+ E --> F["Backward: gradients"]
+ F --> G["AdamW updates trainable parameters"]
+ G --> H["Clear gradients for next batch"]
+ H --> A
+```
+
+
 **Worked miniature classification step [Supplement]:** Suppose one image belongs to class 0 and the model returns two logits [2,1]. Softmax would assign approximately [0.731,0.269]. Cross-entropy for the correct class is −ln(0.731)≈0.313. If the correct label were class 1 instead, the same prediction would incur loss −ln(0.269)≈1.313. Loss tells the optimizer how badly the prediction disagrees with the supplied target. Backpropagation computes derivatives of this loss with respect to trainable weights. The optimizer uses those derivatives to update weights. A PyTorch CrossEntropyLoss call performs the necessary log-softmax internally; do not feed it already-softmaxed probabilities.
 
 **Notebook batch trace:** 64 images enter as [64,3,224,224]; integer targets are [64]; logits are [64,10]; loss is a scalar. argmax(dim=1) chooses one predicted class per image. With 2,500 training samples and batch size 64 there are 39 full batches and a final batch of 4, giving 40 optimizer steps per epoch and 80 in two epochs. Validation is forward-only and does not add optimizer steps.
@@ -227,6 +329,21 @@ This snippet is explanatory and not a complete runnable notebook: dataset, devic
 
 ## 6. Learning rate and overfitting [Taught; slide 10; transcript p. 27]
 
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Illustrative weight 0.5; gradient 0.2"] --> B["LR .001 → 0.4998"]
+ A --> C["LR .0001 → 0.49998"]
+ A --> D["LR .00001 → 0.499998"]
+ B --> E["Larger change"]
+ D --> F["Smaller change"]
+ E --> G["Select using validation, not magnitude alone"]
+ C --> G
+ F --> G
+```
+
+
 **Context:** The new classifier starts with random weights, while the backbone already contains useful learned parameters. Updating both with equally aggressive steps can damage the existing representation. The learning rate controls the magnitude of optimization steps, though AdamW's actual update also depends on adaptive moments and weight decay.
 
 **Question [Supplement]:** For the same illustrative SGD gradient 0.2 and weight 0.5, compare rates 0.001, 0.0001 and 0.00001. Updates have magnitudes 0.0002, 0.00002, 0.000002. The new weights are 0.4998, 0.49998 and 0.499998. Smaller is not always better: too small a step may prevent useful adaptation within the available epochs.
@@ -256,6 +373,22 @@ The professor mentioned example resource reductions (48 GB to 8 GB GPU memory, 6
 Training cost includes forward/backward compute, gradients, optimizer state, activations, hardware and elapsed time. Inference cost includes base-model forward computation, latency and memory. Fewer trainable weights do not automatically reduce inference cost proportionally. Full model weights still have to be stored or loaded. On a CPU or limited Colab runtime, smaller samples or epochs can help experimentation but change the scope of evidence. The lecture recommends Colab or VS Code and mentions torch, torchvision, scikit-learn, matplotlib and pandas. GPU helps; TPU requires compatible runtime/code, not merely selecting a TPU in a menu.
 
 ## 8. PEFT — Parameter-Efficient Fine-Tuning [Taught; slides 11–12; transcript pp. 28–30]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Shared frozen base: 1 GB"] --> B["Task adapter 1: 10 MB"]
+ A --> C["Task adapter 2: 10 MB"]
+ A --> D["Three further adapters: 30 MB"]
+ B --> E["Shared storage: 1,050 MB"]
+ C --> E
+ D --> E
+ F["Alternative: five independent full copies"] --> G["5,000 MB"]
+ E --> H["Illustrative saving: 79%"]
+ G --> H
+```
+
 
 **Problem:** An organization has a large pretrained model and many tasks. Updating and storing a full model copy for every task is expensive.
 
@@ -302,11 +435,39 @@ For W0 of shape m×n, A is r×n and B is m×r. W0 is frozen; only A and B learn.
 
 ### 9.1 Original PPT numerical question (slide 14)
 
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Original W0: 1,000 × 1,000"] --> B["Full tuning: 1,000,000 weights"]
+ A --> C["Freeze W0"]
+ C --> D["A: 8 × 1,000 = 8,000"]
+ C --> E["B: 1,000 × 8 = 8,000"]
+ D --> F["BA: 1,000 × 1,000 update"]
+ E --> F
+ F --> G["Train 16,000 factors = 1.6%"]
+ G --> H["Frozen W0 still used"]
+```
+
+
 **Given:** 1000×1000 weight matrix, LoRA rank r=8. **Find:** trainable weights under full tuning and LoRA, and percentage.
 
 Full: 1000×1000=1,000,000. A: 8×1000=8,000. B: 1000×8=8,000. Total LoRA=**16,000**. Fraction=16,000/1,000,000=0.016=**1.6%**. Reduction=98.4%; full matrix has 62.5 times as many weights to train. Bias excluded as in PPT. The transcript says 1600 once; use 16,000 as shown and calculated in the slide.
 
 ### 9.2 Small matrix dry run [Supplement]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ X["x = 1,1"] --> W["W0 × x = 3,7"]
+ X --> A["A × x = 3"]
+ A --> B["B × 3 = 6,−3"]
+ W --> C["Add base and update"]
+ B --> C
+ C --> Y["Output = 9,4"]
+```
+
 
 **Question:** Given W0=[[1,2],[3,4]], A=[[1,2]], B=[[2],[-1]], compute adapted weight and output for x=[1,1] (no bias, scaling=1).
 
@@ -338,6 +499,20 @@ For 512→10 classifier, LoRA factors have r(512+10)=522r weights. With r=4 (act
 
 ### 9.4 Notebook-specific LoRA walkthrough [Supplement based on original cell 17]
 
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ X["Batch × 512 features"] --> BASE["Frozen base FC: 512 → 10<br/>5,130 frozen parameters"]
+ X --> A["A: 4 × 512<br/>2,048 trainable"]
+ A --> B["B: 10 × 4<br/>40 trainable"]
+ B --> S["Scale: alpha/r = 8/4 = 2"]
+ S --> ADD["Add Batch × 10 outputs"]
+ BASE --> ADD
+ ADD --> Y["Batch × 10 logits<br/>2,088 trainable adapter parameters"]
+```
+
+
 The classroom experiment applies LoRA to the final CIFAR-10 classifier, not to the entire network. Input x has shape [batch,512]. The frozen base layer yields [batch,10]. lora_A is [4,512], so x @ lora_A.T yields [batch,4]. lora_B is [10,4], so the second multiplication yields [batch,10]. The scaling factor is alpha/r=8/4=2. Both outputs now have the same shape and can be added.
 
 The two factors contain 2,048+40=2,088 trainable parameters. Their product would be a 10×512 update with 5,120 entries, but we do not independently train those entries. The base head (5,130 including bias) and backbone remain. Total parameter count is 11,181,642+2,088=11,183,730.
@@ -345,6 +520,19 @@ The two factors contain 2,048+40=2,088 trainable parameters. Their product would
 **Why initialize B to zero?** At the start, BA=0 regardless of A, so the adapter adds no initial change. A is random so B can receive a nonzero gradient; initially A's gradient through the adapter is zero until B changes. This preserves the base output at initialization, but in this notebook the base target head is freshly randomized, so it does not preserve a trained CIFAR-10 classifier. The comparison caveat matters.
 
 ## 10. Domain shift [Taught; slides 16–17; transcript pp. 15–16, 31–32]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Same underlying test images and labels"] --> B["Clean images"]
+ A --> C["Darkened images: factor 0.45"]
+ B --> M["Same feature-extraction model"]
+ C --> M
+ M --> E["Compare clean and shifted metrics"]
+ E --> F["Investigate sensitivity; no saved results"]
+```
+
 
 **Question:** A model trained on daytime images is deployed at night and performs poorly. Is its original clean-test accuracy sufficient evidence of readiness? No. Domain shift means deployment data differs from training data. Lighting, camera changes, rainfall, seasons, aging leaves, operating conditions, customer behavior and collection procedures are examples. Detect and investigate causes before deciding to adapt.
 
@@ -358,6 +546,20 @@ The lecture notebook darkens the same test images and keeps labels, comparing `c
 
 ## 11. Domain adaptation [Taught; slides 18–19; transcript pp. 31–32]
 
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Target distribution differs"] --> B{"Target labels available?"}
+ B -->|"Labeled target data"| C["Supervised adaptation"]
+ B -->|"No target labels"| D["Unsupervised adaptation with labeled source"]
+ B -->|"Few labels + unlabeled data"| E["Semi-supervised adaptation"]
+ C --> F["Independent target evaluation"]
+ D --> F
+ E --> F
+```
+
+
 **How the problem differs from transfer learning generally:** Transfer learning reuses source knowledge for a target task, which may have different labels. Domain adaptation focuses on a mismatch in source and target data distributions, often while preserving the task (for example, classifying the same ten objects under different lighting). Label availability determines which adaptation strategies are feasible.
 
 | Method | Target data | Mechanism |
@@ -370,6 +572,21 @@ Feature alignment reduces differences in source/target representations; domain-a
 
 ### 11.1 Notebook experiment design
 
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["1,000 darkened examples"] --> B["First 200: labeled adaptation"]
+ A --> C["Remaining 800: evaluation"]
+ B --> D["Train head, freeze backbone"]
+ C --> E["Before adaptation metrics"]
+ D --> F["Adapted model"]
+ F --> G["After adaptation metrics on same 800"]
+ C --> G
+ C -. "also used as validation: limitation" .-> D
+```
+
+
 1. Evaluate the original feature-extraction model on clean and darkened versions of the held-out examples.
 2. Select a small labeled darkened adaptation subset, disjoint from final evaluation at the original-image level.
 3. Freeze backbone, update classifier on target examples.
@@ -381,6 +598,27 @@ The actual experiment is **supervised** domain adaptation, not unsupervised. No 
 **Notebook experiment trace:** The original 1,000 test examples are darkened. The first 200 become labeled adaptation data; the remaining 800 are used for before/after evaluation. Head-only adaptation uses four batches per epoch (64+64+64+8) and learning rate .0005. The experiment reuses the 800 as per-epoch validation, so this is not a fully independent final evaluation protocol. Section 17 explains a stronger split. No before/after numerical results are saved.
 
 ## 12. Evaluation metrics [Taught; slide 20; Supplement worked solution]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["100 products"] --> B["20 defective"]
+ A --> C["80 acceptable"]
+ B --> D["15 TP"]
+ B --> E["5 FN"]
+ C --> F["10 FP"]
+ C --> G["70 TN"]
+ D --> H["Recall: 75%"]
+ E --> H
+ D --> I["Precision: 60%"]
+ F --> I
+ D --> J["Accuracy: 85%"]
+ G --> J
+ H --> K["F1: 66.67%"]
+ I --> K
+```
+
 
 **Context:** An adaptation method is not useful merely because it trains fewer parameters. We need to ask whether its predictions are good enough for the application. In a factory, incorrectly accepting a defective part and incorrectly rejecting a good part have different costs. The confusion matrix separates these cases.
 
@@ -402,6 +640,22 @@ Accuracy=85/100=85%; precision=15/25=60%; recall=15/20=75%; F1=30/(30+10+5)=66.6
 **Macro-F1 worked question [Supplement]:** Suppose three classes have F1 scores .9, .6 and .3, with supports 80,15,5. Macro F1=(.9+.6+.3)/3=.6. Weighted F1=(80×.9+15×.6+5×.3)/100=.825. Macro averaging exposes poor minority-class performance that a support-weighted measure can hide. These are hypothetical per-class metrics, not recorded CIFAR-10 results.
 
 ## 13. Enterprise case study [PPT slide 22; class manufacturing discussion pp. 7–11, 13, 23]
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Existing factory defect model"] --> B["Factory A: many labels"]
+ A --> C["Factory B: few labels, many unlabeled images"]
+ A --> D["Factory C: different camera"]
+ B --> E["Compare fixed / partial / full tuning"]
+ C --> F["Consider supervised or semi-supervised adaptation"]
+ D --> G["Investigate camera and preprocessing"]
+ E --> H["Evaluate recall, false negatives, latency and cost"]
+ F --> H
+ G --> H
+```
+
 
 **Question:** A manufacturing defect model works in its original factory but must be deployed to A (large labeled dataset), B (small labeled dataset, many unlabeled images), C (new camera). How do you select an adaptation strategy?
 
@@ -913,6 +1167,18 @@ The classification report describes each class; confusion matrix rows are actual
 
 ### A. Disjoint training and validation
 
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["One permutation of original training pool"] --> B["First 2,500 indices: train"]
+ A --> C["Next 500 indices: validation"]
+ B --> D["Verify empty intersection"]
+ C --> D
+ E["Separate official test pool"] --> F["Untouched final test"]
+```
+
+
 Replace independent permutations with a single permutation:
 ```python
 indices = torch.randperm(len(train_aug), generator=torch.Generator().manual_seed(SEED)).tolist()
@@ -934,6 +1200,18 @@ for module in model.modules():
 ```
 
 ### C. Comparable initialization and valid evaluation
+
+**Visual walkthrough [Supplement]**
+
+```mermaid
+flowchart TD
+ A["Same initial weights and controlled splits"] --> B["Train candidate on adaptation training"]
+ B --> C["Tune on separate validation"]
+ C --> D["Lock candidate and settings"]
+ D --> E["Evaluate on untouched target test"]
+ E --> F["Report metrics and resource costs"]
+```
+
 
 Do not recreate lora_backbone.fc after loading initial_state if the intended comparison is matched initial classifier. Reset seeds before each run and use seeded DataLoader generators for reproducibility. For target adaptation allocate disjoint target training, validation and final test pools from the start. Avoid selecting models on final target test. If clean and dark versions of the same image occur, group by original image identity. Compare before/after on exactly the same untouched target test set. Display metric dictionaries explicitly and record actual hardware, elapsed time, versions and peak memory.
 
