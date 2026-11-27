@@ -732,7 +732,38 @@ Applying the end-to-end ML system design framework to a Real-Time Payment Fraud 
 
 **Q2. A predictor estimates risk as 0.73; what action follows and why can this change without retraining?** Under the slide policy .73 falls in review. The predictor estimates probability; the policy converts it to an action based on risk tolerance, cost and review capacity. If the organization changes a block threshold below .73, the same score can trigger blocking. Model quality and policy economics require separate evaluation.
 
-**Q3. Fraud is 0.5% of transactions. A model always predicts legitimate. Should it deploy?** No: accuracy 99.5% but fraud recall 0, so it detects none of the target events. Evaluate precision, recall, expected financial loss and operational cost, and set an appropriate decision threshold under constraints.
+**Q3. Fraud is 0.5% of transactions. A model always predicts legitimate. Should it deploy?** No: accuracy 99.5% but fraud recall 0, so it detects none of the target events. Evaluate precision, recall, expected financial loss and operational cost, and set an appropriate decision threshold under constraints. No, this model should not be deployed because it fails completely at its core purpose—catching fraud—resulting in 100% of potential fraud losses going unprevented.
+This scenario illustrates why statistical accuracy does not equal business value, and how you must combine machine learning metrics with financial and operational constraints to make deployment decisions.
+
+1. Why the Baseline Model Fails
+
+When fraud makes up 0.5% of transactions (5,000 out of 1,000,000), a naive model that always predicts "legitimate" produces:
+• Accuracy = 99.5%: Looks impressive on paper, but only reflects the rarity of fraud.
+• Fraud Recall = 0%: Out of all actual fraud cases, it catches zero.
+• Precision = Undefined (0/0): It never triggers an alert, so you cannot measure how accurate its alerts are.
+• Business Impact: Deploying it is identical to having no fraud system at all—you absorb 100% of chargeback losses while paying engineering costs to host a useless model.
+
+2. What to Evaluate Instead (Before Deploying)
+
+To decide if a real fraud model is ready for production, you must evaluate four pillars together:
+1. Precision & Recall (PR-AUC):
+	• Recall measures how much total fraud you stop (protecting revenue).
+	• Precision measures how often your blocks/alerts are actually fraud (protecting customer experience).
+2. Expected Financial Loss (Asymmetric Cost Matrix):
+	• Not all errors cost the same. Missing a $500 fraudulent order (False Negative) costs you the merchandise, fees, and chargeback penalties. Blocking a valid $100 order (False Positive) costs you the profit margin on that sale plus potential customer churn.
+	• Formula: \(\text{Total Loss} = (\text{FN} \times \text{Cost}_{\text{FN}}) + (\text{FP} \times \text{Cost}_{\text{FP}})\).
+3. Operational Cost & Capacity:
+	• If flagged transactions go to human analysts for manual review, every alert has a labor cost and time delay. A model with low precision can overwhelm your review team, causing bottlenecks.
+
+3. How to Set an Appropriate Decision Threshold
+
+Instead of using a default 0.50 probability cutoff, you tune the decision threshold (τ) to minimize total business loss under your real-world constraints:
+• Step 1 — Calculate Cost-Optimal Threshold: If missing a fraud case costs 5× more than a false alarm, you lower the threshold (e.g., to τ = 0.15) so the model catches more fraud, accepting a few extra false alarms because the math saves money overall.
+• Step 2 — Apply Operational Constraints: Suppose your review team can only handle 500 alerts per day. You set the threshold so that only the top 500 riskiest transactions per day cross the cutoff (maximizing Recall at fixed review capacity).
+• Step 3 — Tiered Policy Actions: Instead of a single binary block/approve threshold, use multiple thresholds:
+	• Score < 0.15: Auto-approve (zero friction).
+	• Score 0.15 – 0.60: Step-up authentication (send an OTP / 2FA challenge—low operational cost, verifies good users).
+	• Score > 0.60: Auto-block or route to human review.
 
 **Q4. Search results receive more clicks after being moved to the first position. Does relevance improve?** Not necessarily. Exposure and title/position effects influence clicks. The ranking policy creates the observed training data. Compare under controlled exposure, use graded judgments and measure downstream utility instead of assuming clicks are truth.
 
