@@ -608,18 +608,123 @@ Training pipeline: learning objective → training/interaction data → training
 
 ## 9. Exam practice (supplement, based on course emphasis)
 Attempt each full question before reading its answer in the corresponding section. A strong answer establishes the situation, states the design issue, explains the mechanism and ends with an operational consequence.
+
 1. Why is a target a design decision? Explain measurement chain and label noise using fraud.
+
+• Target as a Design Decision: Nature does not hand you a pure "truth" column; you must choose a measurable proxy that aligns with business goals (e.g., predicting chargebacks within 60 days vs. manual analyst blocks). Choosing the wrong proxy optimizes the wrong behavior.
+• Measurement Chain: In fraud, ground truth relies on a delayed, imperfect pipeline: Transaction occurs \(\rightarrow \) Customer notices statement \(\rightarrow \) Customer files dispute \(\rightarrow \) Bank investigates \(\rightarrow \) Chargeback logged.
+• Label Noise: Because of this chain, labels suffer from false negatives (unreported "friendly fraud" or delayed chargebacks beyond the observation window) and false positives (legitimate buyers who wrongly file a chargeback out of buyer's remorse).
+
 2. Distinguish prediction, policy and business outcome; explain calibration and seasonal threshold changes.
+
+• Prediction vs. Policy vs. Outcome:
+	• Prediction: The model's raw probability estimate (e.g., \(P(\text{Fraud}) = 0.72\)).
+	• Policy: The decision rule mapping scores to actions (e.g., if score > 0.80, block; if 0.50–0.80, trigger 2FA).
+	• Business Outcome: The real-world financial and user impact (e.g., net fraud dollars saved minus lost sales from angry legitimate customers).
+• Calibration: Ensuring predicted probabilities match real-world frequencies (if 100 transactions get a score of 0.20, ~20 should actually be fraud). Calibration allows policies to compute expected financial loss directly.
+• Seasonal Threshold Changes: During peak shopping events (like Black Friday or Diwali sales), transaction volume surges and the cost of blocking a valid buyer (false positive) spikes, while analyst review capacity stays fixed. Teams raise the blocking threshold temporarily to protect conversion rates and prevent review queues from overflowing.
+
 3. Explain why 99.5% accuracy can fail in fraud detection. Work confusion matrix and recall.
+
+• Why Accuracy Fails: In heavily imbalanced datasets, a trivial baseline that predicts the majority class every time achieves high accuracy while failing completely at the core task.
+• Worked Example (1,000,000 transactions: 5,000 fraud, 995,000 legitimate; model always predicts "legitimate"):
+
+	Actual: Fraud	Actual: Legitimate
+Predicted: Fraud	TP = 0	FP = 0
+Predicted: Legitimate	FN = 5,000	TN = 995,000
+
+• Metrics:
+	• \(\text{Accuracy} = \frac{\text{TP} + \text{TN}}{\text{Total}} = \frac{0 + 995,000}{1,000,000} = 99.5\%\)
+	• \(\text{Recall} = \frac{\text{TP}}{\text{TP} + \text{FN}} = \frac{0}{0 + 5,000} = 0\%\) (Zero fraud caught; 100% of fraud risk remains).
+
 4. Explain selective labels, policy-induced distribution and counterfactuals with a blocked transaction.
+
+• Selective Labels: You only observe the true outcome (chargeback or legitimate) for transactions the policy allowed through. When a model blocks a transaction, you never learn whether it would have been legitimate.
+• Policy-Induced Distribution: Training data only contains transactions that survived past versions of your rules/models, creating a blind spot where historical blocks are either excluded or falsely assumed to be fraud.
+• Counterfactuals: Asking "What would have happened if we had approved this blocked transaction?" To estimate counterfactuals safely, systems use controlled exploration—allowing a small, random fraction of borderline risky transactions through (or applying step-up authentication) to gather unbiased ground truth.
+
 5. Why are clicks not pure relevance labels? Contrast classification with ranking and human disagreement.
+
+• Why Clicks Are Impure: Clicks reflect position bias (users click top results regardless of quality), presentation bias (clickbait titles), and user intent quirks—not true satisfaction or relevance.
+• Classification vs. Ranking:
+	• Classification predicts an absolute probability of a click/label per item independently (\(P(\text{relevant})\)).
+	• Ranking optimizes relative ordering among candidates for a specific query (e.g., pairwise or listwise loss), ensuring the best item appears above good items.
+• Human Disagreement: Relevance is subjective; different annotators (or users) interpret ambiguous queries differently. Treating noisy human labels as absolute binary truth forces models to overfit annotator quirks rather than capturing uncertainty.
+
 6. Compare task-specific and representation-oriented architecture; explain self-supervised pretraining and downstream adaptation.
-7. Compute cosine similarity for A=(1,2), B=(2,4); explain limitations. See §3.3 for solution.
+
+
+Dimension	Task-Specific Architecture	Representation-Oriented Architecture
+Design	Built and trained end-to-end from scratch for one narrow label.	Separates general feature learning from the final task head.
+Data Need	Requires massive labeled datasets for every new task.	Leverages massive unlabeled data; needs minimal labels per task.
+Reusability	Low; cannot easily transfer to new problems.	High; one backbone powers search, fraud, and recommendations.
+
+• Self-Supervised Pretraining: Training a backbone model on raw unlabeled data using pretext tasks (e.g., predicting masked tokens or next events in a sequence) so it learns deep structural patterns.
+• Downstream Adaptation: Taking those pretrained embeddings and adapting them to specific tasks via fine-tuning (updating weights on labeled task data), linear probing (training a lightweight head on frozen embeddings), or prompting/in-context learning.
+
+7. Compute cosine similarity for A=(1,2), B=(2,4); explain limitations.
+
+• Calculation:
+\(\text{Cosine\ Similarity}(A,B)=\frac{A\cdot B}{\|{}A\|{}\|{}B\|{}}=\frac{(1)(2)+(2)(4)}{\sqrt{1^{2}+2^{2}}\sqrt{2^{2}+4^{2}}}=\frac{2+8}{\sqrt{5}\sqrt{20}}=\frac{10}{\sqrt{100}}=\frac{10}{10}=\mathbf{1.0}\)
+• Limitations: Cosine similarity ignores vector magnitude (scale). In domains where volume matters—such as a user making 1 transaction vs. 1,000 transactions, or a server receiving 10 requests vs. 10,000 requests—cosine treats them as identical if their feature ratios match, discarding critical risk or intensity signals.
+
 8. Why might 10 clusters be less useful than 3? Discuss intra/inter-cluster distances, stability and policy capacity.
+
+• Intra- vs. Inter-Cluster Distances: Adding clusters always reduces intra-cluster distance (points are tighter around centroids), but if inter-cluster distance shrinks too much, you are arbitrarily slicing a single natural group into noisy sub-fragments.
+• Stability: More clusters are sensitive to random initialization and minor data drift; customer or traffic segments may reshuffle every time you retrain.
+• Policy Capacity: Operational teams cannot design, monitor, and maintain 10 distinct treatments or marketing/risk rules. Three stable, well-separated clusters (e.g., Low Risk, Needs 2FA, High Risk) map cleanly to actionable operational capacity.
+
 9. Why does 90% CPU not always mean an incident? Explain contextual detection and downstream contract.
-10. Distinguish state, action, reward and policy; explain reward hacking, exploration and delayed credit (later PPT material).
-11. Explain six sources of inductive bias and distinguish spatial, temporal and graph assumptions (later PPT material).
-12. Apply the seven-question framework to a fraud or cloud system (later PPT material). Use sections above for model answers and examples.
+
+• Context Matters: A static threshold (CPU > 90%) fires false alarms during expected events like scheduled nightly batch jobs, database backups, or normal traffic peaks—whereas 90% CPU at 3:00 AM with rising error rates indicates a real outage.
+• Contextual Detection: Evaluates metrics relative to time of day, seasonality, workload type, and correlated signals (latency, memory, request rate) rather than in isolation.
+• Downstream Contract: An anomaly detector must match the actionability and capacity of the receiving system. If alerts page an on-call engineer, the contract demands high precision and clear root-cause context; if alerts trigger automated horizontal scaling, lower precision is acceptable.
+
+10. Distinguish state, action, reward and policy; explain reward hacking, exploration and delayed credit.
+
+• Core RL Components:
+	• State (\(S\)): Current snapshot of the environment (e.g., user session history and cart value).
+	• Action (\(A\)): Choice made by the agent (e.g., approve, block, or request 2FA).
+	• Reward (\(R\)): Scalar feedback signal measuring immediate desirability (e.g., \(+10\) for valid sale, \(-100\) for chargeback).
+	• Policy (\(\pi \)): Strategy mapping states to actions (\(\pi(a\vert{}s)\)) to maximize cumulative long-term reward.
+• Key Challenges:
+	• Reward Hacking: The agent exploits loopholes in a poorly specified reward function (e.g., blocking all transactions to achieve zero chargebacks, destroying revenue).
+	• Exploration vs. Exploitation: Balancing using known good actions (exploitation) with testing uncertain actions (exploration) to discover better policies and avoid selective-label traps.
+	• Delayed Credit Assignment: Determining which earlier action caused an outcome that arrives weeks later (e.g., a chargeback arriving 45 days after an approval).
+
+11. Explain six sources of inductive bias and distinguish spatial, temporal and graph assumptions.
+
+• Six Sources of Inductive Bias (assumptions built into a learning system that guide generalization beyond training data):
+	1. Model Architecture: Structural constraints (e.g., convolutions, recurrence, attention).
+	2. Data Representation / Features: How raw inputs are encoded (e.g., log-transforms, embeddings, domain ratios).
+	3. Loss Function / Objective: What errors are penalized most (e.g., asymmetric cost-sensitive loss vs. MSE).
+	4. Regularization: Penalties on complexity (e.g., L1/L2 weight decay, dropout, early stopping).
+	5. Optimization Algorithm: Implicit preferences of the solver (e.g., SGD finding flatter minima).
+	6. Data Augmentation / Sampling: Invariances enforced via synthetic transformations or class rebalancing.
+• Spatial vs. Temporal vs. Graph Assumptions:
+	• Spatial (CNNs): Assumes locality and translation invariance—nearby pixels/grid cells are strongly related, and patterns mean the same thing regardless of position.
+	• Temporal (RNNs / Transformers / TCNs): Assumes sequential order and causality—recent past events influence future states, and order matters.
+	• Graph (GNNs): Assumes relational homophily and message passing—entities connected by edges (e.g., shared device IDs or IP addresses in a fraud ring) share properties regardless of arbitrary node ordering.
+
+12. Apply the seven-question framework to a fraud or cloud system.
+
+Applying the end-to-end ML system design framework to a Real-Time Payment Fraud Detection System:
+1. What is the decision & business outcome?
+	• Decision: Approve, challenge (2FA), or block a payment at checkout in \(<50\text{ms}\).
+	• Outcome: Maximize net profit (approved legitimate volume minus chargeback losses and customer friction).
+2. What is the target & measurement chain?
+	• Target: Binary chargeback indicator observed over a 60-day maturation window, accepting delayed labels and minor friendly-fraud noise.
+3. What is the representation & inductive bias?
+	• Representation: Tabular transaction features combined with temporal velocity aggregations (spend in last 10 mins) and graph features (shared device/card networks).
+4. How do predictions map to policy & thresholds?
+	• Calibrated fraud probabilities feed a cost-matrix policy: approve if \(P(\text{fraud}) < 0.05\), challenge via 2FA if \(0.05–0.30\), block if \(>0.30\), with thresholds adjusted during holiday peaks.
+5. How do we evaluate offline vs. online?
+	• Offline: PR-AUC, Recall at fixed False Positive Rate (e.g., 1% FPR), and expected dollar savings—never raw accuracy.
+	• Online: A/B tests tracking net revenue, chargeback rate, and checkout conversion.
+6. How do we handle feedback loops & selective labels?
+	• Maintain a 1% random holdout/exploration traffic slice (with strict dollar caps) where risky transactions are challenged rather than silently blocked, preventing blind spots.
+7. What are the operational & monitoring contracts?
+	• Monitor feature drift, calibration shift, latency SLAs, and analyst review queue capacity, with automated fallback rules if model latency spikes.
 
 ### 9.1 Application-oriented model answers
 
