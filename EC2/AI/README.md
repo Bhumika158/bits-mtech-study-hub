@@ -26,3 +26,9 @@ Read the full question before its solution. Understand the architecture and lear
 ## MLOps practical reference (DATA303)
 
 [All 12 supplied MLOps labs — master reference](MLOPS-PRACTICALS.md). Covers DVC, MLflow, Docker, FastAPI, Streamlit, Flask/Render, JWT, benchmarking, Prefect, SHAP, Prometheus/Grafana and Evidently. Separate supplementary track; formal AI exam scope unconfirmed. Includes source workflow, reconstructed code, worked examples, deliverables and implementation corrections. These files do not supply Session 10 CNN/ViT code.
+
+## Session 12 — October 24
+[Validation and Evaluation](SESSION-12-Validation-and-Evaluation.md): detailed theory, embedded diagrams, worked metrics, reconstructed notebook and output interpretation. Original validation notebook pending.
+
+## Consolidated official course deck
+Received Intro_AI_Watermarked.pdf (725 physical pages, generated November 25, 2026). Session 9: pp.380–440; Session 10: pp.441–444; Session 11: pp.445–467; Session 12: pp.468–498. Earlier and later chapters are available as slide source, but classroom coverage must be reconciled against transcripts. The original deck is not republished here. Exam guidance from October 24: analyze given program outputs rather than write code.
