@@ -36,3 +36,5 @@ A growing self-contained master textbook for BITS WILP M.Tech coursework, ground
 - [Session 10 — Representation Learning and AI System Design](EC2/AI/SESSION-10-Representation-Learning.md): CNN, pooling, ViT, NLP, embeddings and the continuation of learning mechanisms.
 
 - [MLOps practical master reference (12 DATA303 labs)](EC2/AI/MLOPS-PRACTICALS.md): data versioning through monitoring and retraining; supplementary to AI lectures.
+
+- [Session 12 — Validation and Evaluation](EC2/AI/SESSION-12-Validation-and-Evaluation.md): validation strategies, metrics, calibration, uncertainty, error analysis and model acceptance.
