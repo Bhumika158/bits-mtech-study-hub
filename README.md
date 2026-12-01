@@ -38,3 +38,6 @@ A growing self-contained master textbook for BITS WILP M.Tech coursework, ground
 - [MLOps practical master reference (12 DATA303 labs)](EC2/AI/MLOPS-PRACTICALS.md): data versioning through monitoring and retraining; supplementary to AI lectures.
 
 - [Session 12 — Validation and Evaluation](EC2/AI/SESSION-12-Validation-and-Evaluation.md): validation strategies, metrics, calibration, uncertainty, error analysis and model acceptance.
+
+
+- [Session 13 — Runtime Evaluation and Monitoring](EC2/AI/SESSION-13-Runtime-Evaluation-and-Monitoring.md): production monitoring, observability, drift, delayed labels, edge distillation, deployment strategies, failure case studies and solved monitoring-plan exam scenarios. Original classroom notebook pending.
