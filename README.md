@@ -43,4 +43,7 @@ A growing self-contained master textbook for BITS WILP M.Tech coursework, ground
 - [Session 13 — Runtime Evaluation and Monitoring](EC2/AI/SESSION-13-Runtime-Evaluation-and-Monitoring.md): production monitoring, observability, drift, delayed labels, edge distillation, deployment strategies, failure case studies and solved monitoring-plan exam scenarios. Original classroom notebook pending.
 
 
-- [Session 15 — Deployment Architecture and MLOps](EC2/AI/SESSION-15-Deployment-Architecture-and-MLOps.md): Docker, Kubernetes, model serving, CI/CD, data versioning, experiment tracking, monitoring and architectural exam scenarios. Official PDF pp.558–597. Session 14 (pp.526–557) was deferred by the professor; transcript pending. Session 16 (pp.598 onward) not yet reconciled.
+- [Session 15 — Deployment Architecture and MLOps](EC2/AI/SESSION-15-Deployment-Architecture-and-MLOps.md): Docker, Kubernetes, model serving, CI/CD, data versioning, experiment tracking, monitoring and architectural exam scenarios. Official PDF pp.558–597. Session 14 (pp.526–557) was initially deferred and taught November 28. Session 16 (pp.598 onward) not yet reconciled.
+
+
+- [Session 14 — Model Selection and Trade-offs](EC2/AI/SESSION-14-Model-Selection-and-Tradeoffs.md): multi-objective optimization, Pareto analysis (slide inconsistency corrected), constraints, expected loss, selective prediction, calibration, fairness, queueing, TCO, executive cases and examination guidance. PDF pp.526–557.
