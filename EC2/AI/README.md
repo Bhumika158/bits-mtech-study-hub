@@ -32,3 +32,7 @@ Read the full question before its solution. Understand the architecture and lear
 
 ## Consolidated official course deck
 Received Intro_AI_Watermarked.pdf (725 physical pages, generated November 25, 2026). Session 9: pp.380–440; Session 10: pp.441–444; Session 11: pp.445–467; Session 12: pp.468–498. Earlier and later chapters are available as slide source, but classroom coverage must be reconciled against transcripts. The original deck is not republished here. Exam guidance from October 24: analyze given program outputs rather than write code.
+
+
+## Session 13 — October 31
+[Session 13 — Runtime Evaluation and Monitoring](SESSION-13-Runtime-Evaluation-and-Monitoring.md): production monitoring, observability, drift, delayed labels, edge distillation, deployment strategies, failure case studies and solved monitoring-plan exam scenarios. Original classroom notebook pending.
