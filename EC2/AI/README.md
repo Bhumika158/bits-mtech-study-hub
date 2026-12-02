@@ -39,8 +39,12 @@ Received Intro_AI_Watermarked.pdf (725 physical pages, generated November 25, 20
 
 
 ## Session 15 — November 14
-[Session 15 — Deployment Architecture and MLOps](SESSION-15-Deployment-Architecture-and-MLOps.md): Docker, Kubernetes, model serving, CI/CD, data versioning, experiment tracking, monitoring and architectural exam scenarios. Official PDF pp.558–597. Session 14 (pp.526–557) was initially deferred and taught November 28. Session 16 (pp.598 onward) not yet reconciled.
+[Session 15 — Deployment Architecture and MLOps](SESSION-15-Deployment-Architecture-and-MLOps.md): Docker, Kubernetes, model serving, CI/CD, data versioning, experiment tracking, monitoring and architectural exam scenarios. Official PDF pp.558–597. Session 14 (pp.526–557) was initially deferred and taught November 28. Session 16 taught November 29; original deck pp.598–660, subsequent slides reported repetitive.
 
 
 ## Session 14 — November 28 (taught after Session 15)
 [Session 14 — Model Selection and Trade-offs](SESSION-14-Model-Selection-and-Tradeoffs.md): multi-objective optimization, Pareto analysis (slide inconsistency corrected), constraints, expected loss, selective prediction, calibration, fairness, queueing, TCO, executive cases and examination guidance. PDF pp.526–557.
+
+
+## Session 16 — November 29 (final lecture)
+[Session 16 — Software Engineering for AI Systems](SESSION-16-Software-Engineering-for-AI-Systems.md): GR4ML, goal-driven requirements, CQRS, eventual consistency, RAG, pipe-and-filter, monoliths and microservices; integrated examination scenarios and true/false practice. All eight post-mid lecture transcripts now covered. Final lecture confirms greater post-mid weightage, true/false and scenario analysis. Original deck printing guidance: up to page 660; follow official rules and revised deck if issued.
