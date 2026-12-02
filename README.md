@@ -43,7 +43,10 @@ A growing self-contained master textbook for BITS WILP M.Tech coursework, ground
 - [Session 13 — Runtime Evaluation and Monitoring](EC2/AI/SESSION-13-Runtime-Evaluation-and-Monitoring.md): production monitoring, observability, drift, delayed labels, edge distillation, deployment strategies, failure case studies and solved monitoring-plan exam scenarios. Original classroom notebook pending.
 
 
-- [Session 15 — Deployment Architecture and MLOps](EC2/AI/SESSION-15-Deployment-Architecture-and-MLOps.md): Docker, Kubernetes, model serving, CI/CD, data versioning, experiment tracking, monitoring and architectural exam scenarios. Official PDF pp.558–597. Session 14 (pp.526–557) was initially deferred and taught November 28. Session 16 (pp.598 onward) not yet reconciled.
+- [Session 15 — Deployment Architecture and MLOps](EC2/AI/SESSION-15-Deployment-Architecture-and-MLOps.md): Docker, Kubernetes, model serving, CI/CD, data versioning, experiment tracking, monitoring and architectural exam scenarios. Official PDF pp.558–597. Session 14 (pp.526–557) was initially deferred and taught November 28. Session 16 taught November 29; original deck pp.598–660, subsequent slides reported repetitive.
 
 
 - [Session 14 — Model Selection and Trade-offs](EC2/AI/SESSION-14-Model-Selection-and-Tradeoffs.md): multi-objective optimization, Pareto analysis (slide inconsistency corrected), constraints, expected loss, selective prediction, calibration, fairness, queueing, TCO, executive cases and examination guidance. PDF pp.526–557.
+
+
+- [Session 16 — Software Engineering for AI Systems](EC2/AI/SESSION-16-Software-Engineering-for-AI-Systems.md): GR4ML, goal-driven requirements, CQRS, eventual consistency, RAG, pipe-and-filter, monoliths and microservices; integrated examination scenarios and true/false practice. All eight post-mid lecture transcripts now covered. Final lecture confirms greater post-mid weightage, true/false and scenario analysis. Original deck printing guidance: up to page 660; follow official rules and revised deck if issued.
