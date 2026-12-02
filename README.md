@@ -7,7 +7,8 @@ A growing self-contained master textbook for BITS WILP M.Tech coursework, ground
 **[Open the DSA master index](EC2/DSA/README.md)**
 
 - [Chapter 4 — Dictionary and Tree Data Structures](EC2/DSA/CHAPTER-04.md): hashing, Bloom filters, BST, AVL, rank/range queries and k-d trees.
-- [Chapter 5 — Algorithm Design Techniques](EC2/DSA/CHAPTER-05.md): original slide questions and implementation algorithms for greedy, knapsack, MST, shortest paths, scheduling, divide-and-conquer, QuickSort, dynamic programming, Bellman–Ford and slide-only additional references. **Updated through the November 21, 2026 lecture and 95-page Chapter 5 PPT**.
+- [Chapter 5 — Algorithm Design Techniques](EC2/DSA/CHAPTER-05.md): question-first guides to greedy, knapsack, MST, scheduling, shortest paths, divide-and-conquer and DP. **Updated through November 27, 2026**, including complete reordered knapsack, Floyd–Warshall and matrix-chain multiplication with reconstruction, grounded in the consolidated slides.
+- [Chapter 6 — Complexity Classes](EC2/DSA/CHAPTER-06.md): Nov 27 introductory lecture with Nov 28 slides on polynomial time, decision problems, P, NP, certificates and verification. Later topics marked as slide-only.
 - [Optional AVL/Bloom Python reference](EC2/DSA/reference_code.py).
 
 ## Study method
