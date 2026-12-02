@@ -5,17 +5,8 @@
 ## Chapters
 
 1. **[Chapter 4 — Dictionaries, Hashing, Bloom Filters, BST, AVL, Rank/Range and k-d Trees](CHAPTER-04.md)** — finished through the October 31 lecture.
-2. **[Chapter 5 — Algorithm Design Techniques](CHAPTER-05.md)** — material taught through the **November 21, 2026** recording, integrated with the updated **95-page Chapter 5 PPT generated November 21**:
-   - Greedy algorithms, three 0/1 and fractional knapsack heuristics
-   - Minimum spanning trees, Kruskal and Prim, original weighted graph
-   - Dijkstra's algorithm, full distance/parent dry runs
-   - Task scheduling: **complete original input**, including T2 profit 19 and T4 profit 25
-   - Divide-and-conquer, integer multiplication, merge sort, original PPT algorithms
-   - **QuickSort:** original nine-element pivot-13 classroom trace, j/i pointer updates, recursive regions and complexity
-   - **Dynamic programming:** Fibonacci and 0/1 knapsack with full **5 × 11 capacity** DP table and backtracking to items 3 and 4 (value 40)
-   - **Bellman–Ford:** original seven-vertex graph, six relaxation passes, shortest paths and negative cycle detection
-   - **PPT-only supplementary reference:** matrix-chain multiplication and Floyd–Warshall, not claimed as fully taught during the November 21 class
-   - Worked solutions, error/correction ledger, and exam practice
+2. **[Chapter 5 — Algorithm Design Techniques](CHAPTER-05.md)** — revised through the **November 27, 2026** lecture using the **consolidated slide deck**. Contains original greedy, shortest-path, divide-and-conquer and dynamic-programming examples; includes the **reordered knapsack 5×11 table**, fully worked **Floyd–Warshall five-vertex matrices**, and **matrix-chain C/K tables with parenthesization recovery**. Original questions and source inconsistencies are identified before the answers.
+3. **[Chapter 6 — Complexity Classes](CHAPTER-06.md)** — Nov 27 lecture plus 30-page Nov 28 PDF: polynomial time, computational versus decision problems, deterministic algorithms, class P, NP, verifiers, certificates, original knapsack and three-number examples. Later slide-only topics explicitly marked *not yet taught*.
 
 ## How to study
 
@@ -24,7 +15,7 @@ For each topic, follow **question → original given inputs → precise ask → 
 ## Source integrity
 
 - Original Chapter 4 slides and class transcripts are covered in [Chapter 4](CHAPTER-04.md).
-- Chapter 5 incorporates class transcripts from October 31, November 14 and November 21 and the latest 95-page PPT.
+- Chapter 5 incorporates lecture transcripts through November 27 and the consolidated DSA PDF (Chapter 5 approximately pp.497–590). Chapter 6 uses the Nov 27 transcript and the separate 30-page Chapter 6 deck.
 - Errors found in slide pseudocode/results are flagged, not silently presented as runnable algorithms.
 - One complete master file is retained per chapter. New content from later lectures extends the same file.
 
