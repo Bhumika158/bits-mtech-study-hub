@@ -1693,63 +1693,270 @@ These values were independently verified by running the **ten PPT edges in their
 
 ---
 
-## 5.17 PPT reference, not demonstrated November 21 — Matrix-chain multiplication
+## 5.17 Matrix-chain multiplication — November 27 classroom problem, cost AND execution order
 
-**[UPDATED PPT pp.73–76.]** The transcript does not contain the detailed matrix-chain calculation. This is a fully specified **PPT-based study example**, kept separate from what was narrated.
+**[TAUGHT: November 27 transcript pp.17–21; authoritative consolidated deck pp.568–571, generated November 27.]** The professor returns to the matrix-chain problem and teaches the missing part: after filling the minimum-cost C table, **recover the parenthesization from the K table**. Do not stop at merely reporting 2,856.
 
-**QUESTION / GIVEN:** Four matrices **A:13×5, B:5×89, C:89×3, D:3×34**. Find which multiplication order minimizes the *number of scalar multiplications*. Multiplication is associative, but the cost varies with parenthesization.
+### A. ORIGINAL ASK and all four input dimensions
 
-**PPT p.74 comparison:**
-- ((AB)C)D → 10,582
-- (AB)(CD) → 54,201
-- **(A(BC))D → 2,856**
-- A((BC)D) → 4,055
-- A(B(CD)) → 26,418
+**QUESTION:** Given matrices **A (13×5), B (5×89), C (89×3), D (3×34)**, find (1) the minimum number of scalar multiplications required to compute **ABCD** and (2) the **exact multiplication order** achieving that cost. Do not compute the numeric contents of the product matrices.
 
-**Exact PPT recurrence p.75, with dimension array p=[13,5,89,3,34]:**
+**Prerequisite explained by the teacher:** An (a×b) matrix multiplied by a (b×c) matrix produces an (a×c) matrix and requires **a×b×c scalar multiplications** using ordinary matrix multiplication. Example: (2×3)×(3×2) gives (2×2) at cost 2×3×2=**12**. The middle dimensions must match.
+
+For the original input, define **p=[13,5,89,3,34]**, because A has dimensions p0×p1, B p1×p2, C p2×p3, D p3×p4.
+
+### B. WHY parenthesization matters (PPT p.569)
+
+The numerical matrix product is associative, but intermediate matrix sizes change the operation count:
+
+| Order | Cost calculation | Cost |
+|---|---|---:|
+| ((AB)C)D | 13×5×89 + 13×89×3 + 13×3×34 | 10,582 |
+| (AB)(CD) | 13×5×89 + 89×3×34 + 13×89×34 | 54,201 |
+| **(A(BC))D** | 5×89×3 + 13×5×3 + 13×3×34 | **2,856** |
+| A((BC)D) | 5×89×3 + 5×3×34 + 13×5×34 | 4,055 |
+| A(B(CD)) | 89×3×34 + 5×89×34 + 13×5×34 | 26,418 |
+
+You could enumerate these five arrangements for four matrices, but the professor asks how to solve **larger chains without manually enumerating every parenthesization**.
+
+### C. PPT recurrence and meaning of the subproblem
+
+Define **C[i,j]** as minimum scalar multiplications for consecutive matrices **A_i ... A_j**; define **K[i,j]** as the best **split position k** for that interval. Individual matrices require zero multiplications, so **C[i,i]=0**.
 
 ~~~text
 C[i,i] = 0
-C[i,j] = min over k=i..j-1 of:
-         C[i,k] + C[k+1,j] + p[i-1]*p[k]*p[j]
+For i < j:
+    C[i,j] = min over k=i..j-1 of
+             C[i,k] + C[k+1,j] + p[i-1]*p[k]*p[j]
+    K[i,j] = a k that attains the minimum
 ~~~
 
-| Subchain | Candidate costs | Minimum | Split |
-|---|---|---:|---:|
-| AB | 13×5×89 | 5785 | k1 |
-| BC | 5×89×3 | 1335 | k2 |
-| CD | 89×3×34 | 9078 | k3 |
-| ABC | k1:1530; k2:9256 | **1530** | k1 |
-| BCD | k2:24208; k3:1845 | **1845** | k3 |
-| ABCD | k1:4055; k2:54201; k3:2856 | **2856** | k3 |
+The three added costs are **(a)** the cost to build the left subchain, **(b)** the cost to build the right subchain, **(c)** the cost to multiply their resulting matrices. **k** does not mean a numerical matrix value: it means **where to place the split**.
 
-**FINAL ANSWER:** **(A(BC))D, 2,856 scalar multiplications**. Evaluate B×C first, then multiply A by that result, then D. Page 76 uses a bottom-up C and K matrix, increasing subchain length L and recording the best split K[i,j]. **Source caution:** Slide p.75 has an inconsistent dimension term in one C[2,4] candidate; the recurrence above and verified calculations resolve it.
+### D. SOLVE — evaluate chain lengths 2, then 3, then 4
+
+**Length 1:** C[1,1]=C[2,2]=C[3,3]=C[4,4]=0.
+
+**Length 2:**
+- C[1,2] = cost AB = 13×5×89 = **5785**; K[1,2]=1.
+- C[2,3] = cost BC = 5×89×3 = **1335**; K[2,3]=2.
+- C[3,4] = cost CD = 89×3×34 = **9078**; K[3,4]=3.
+
+**Length 3:**
+- C[1,3], split k=1: 0+1335+13×5×3 = **1530**; k=2: 5785+0+13×89×3 = **9256**. Choose **1530**, K[1,3]=1.
+- C[2,4], split k=2: 0+9078+5×89×34 = **24208**; k=3: 1335+0+5×3×34 = **1845**. Choose **1845**, K[2,4]=3.
+
+**Length 4:**
+- C[1,4], k=1: 0+1845+13×5×34 = **4055**.
+- C[1,4], k=2: 5785+9078+13×89×34 = **54201**.
+- C[1,4], k=3: 1530+0+13×3×34 = **2856**.
+- Therefore **C[1,4]=2856**, **K[1,4]=3**.
+
+**Cost matrix C (only upper triangular entries are meaningful):**
+
+| i \ j | 1 | 2 | 3 | 4 |
+|---|---:|---:|---:|---:|
+| 1 | 0 | 5785 | 1530 | **2856** |
+| 2 | — | 0 | 1335 | 1845 |
+| 3 | — | — | 0 | 9078 |
+| 4 | — | — | — | 0 |
+
+**Split-position matrix K:**
+
+| i \ j | 1 | 2 | 3 | 4 |
+|---|---|---:|---:|---:|
+| 1 | — | 1 | **1** | **3** |
+| 2 | — | — | **2** | **3** |
+| 3 | — | — | — | **3** |
+| 4 | — | — | — | — |
+
+### E. SECOND QUESTION — recover the actual order from K (November 27 lecture pp.20–21)
+
+The professor repeatedly asks which **k** to use, then makes a “break” in the A-B-C-D sequence:
+
+1. Start at **K[1,4]=3**. Break **ABC | D**. Therefore the final operation multiplies the result of **ABC** by **D**.
+2. Determine the **ABC** grouping from **K[1,3]=1**. Break **A | BC**.
+3. Determine the **BC** grouping from **K[2,3]=2**. Break **B | C**; multiply **B×C first**.
+4. Reassemble the breaks: **(A(BC))D**.
+
+~~~text
+ABCD
+  K[1,4]=3   ->  (ABC) | D
+  K[1,3]=1   ->  A | (BC)
+  K[2,3]=2   ->  B | C
+
+Actual multiplication order:
+  1. B × C       cost 1335, dimensions 5×3
+  2. A × (BC)    cost 195,  dimensions 13×3
+  3. (A(BC)) × D cost 1326, dimensions 13×34
+  TOTAL = 1335 + 195 + 1326 = 2856
+~~~
+
+**FINAL ANSWERS:** Minimum **2,856 scalar multiplications**, optimal parenthesization **(A(BC))D**.
+
+**Source inconsistency:** In the big calculation on consolidated slide **p.570** (previous Chapter 5 slide p.75), one candidate for **C[2,4], k=2** contains incorrect printed dimension indices, even though the listed result 24,208 matches the correct expression **5×89×34+9078**. The correct general recurrence above is stated on the slide and independently verified; do not copy the wrong candidate's indices as an algorithm.
+
+### F. Implementing the PPT idea
+
+**[Explanatory implementation using original slide symbols, not a verbatim added PPT algorithm.]**
+
+~~~text
+MATRIX_CHAIN(p, n):
+    for i = 1 to n: C[i,i] = 0
+    for L = 2 to n:                     # length of matrix interval
+        for i = 1 to n-L+1:
+            j = i+L-1
+            C[i,j] = INFINITY
+            for k = i to j-1:
+                q = C[i,k] + C[k+1,j] + p[i-1]*p[k]*p[j]
+                if q < C[i,j]:
+                    C[i,j] = q
+                    K[i,j] = k
+    return C, K
+~~~
+
+**Complexity:** O(n³) time over matrix count n; O(n²) storage for C and K. **Exam check:** Explain what C[1,4] means versus K[1,4], and show why K[1,4]=3 does NOT mean “multiply C×D first”.
 
 ---
 
-## 5.18 PPT reference — Floyd–Warshall, the actual all-pairs method
+## 5.18 Floyd–Warshall — November 27 classroom five-vertex, all-pairs example
 
-**[UPDATED PPT pp.82–91.]** The November 21 transcript works on **Bellman–Ford**; it does not finish a Floyd–Warshall all-pairs matrix. This is a separately marked **slide-based extension**.
+**[TAUGHT: November 27 lecture pp.13–17; consolidated deck pp.577–586, same original slide example.]** The earlier guide marked this as “PPT-only.” That status is now resolved: the professor actually explains initialization, the **via-A** calculations, all intermediate vertices, the final matrix and O(V³) complexity.
 
-**QUESTION:** Find shortest distances between *every ordered pair of vertices*. **GIVEN:** A weighted graph with no negative cycles. Set dist[i,i]=0, direct edges to their weights, and missing edges to ∞.
+### A. ORIGINAL QUESTION with every graph edge
 
-**PPT p.91 procedure preserves its outer k, middle i, inner j loop order:**
+**GIVEN:** A weighted **directed** graph on **A,B,C,D,E**, using exactly these direct edges from the lecturer's slide graph (consolidated p.579–580):
+
+| Directed edge | Weight | Directed edge | Weight |
+|---|---:|---|---:|
+| A→B | 4 | A→D | 5 |
+| B→C | 1 | B→E | 6 |
+| C→A | 2 | C→D | 3 |
+| D→C | 1 | D→E | 2 |
+| E→A | 1 | E→D | 4 |
+
+**ASK:** Find the shortest cost from **every vertex to every other vertex**, not just paths from one chosen source. Build initial 5×5 distance matrix and update it using intermediates **A, B, C, D, E in that order**. Output all five updated matrices and the final answer.
+
+Unlike Bellman–Ford, this task asks for **all 25 ordered source/destination pairs**. It is not necessarily symmetric: E→A may have a different cost than A→E.
+
+### B. THE CONCEPT — what exactly means “via intermediate k”?
+
+For every source **i** and destination **j**, the currently known best route has value **dist[i][j]**. If we are allowed to travel **via k**, the candidate route's cost is **dist[i][k]+dist[k][j]**. Replace dist[i][j] only if this candidate is smaller.
+
+~~~text
+dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j])
+~~~
+
+**Example from the professor's via-A table:** Initially **C→B = ∞** because there is no direct C→B edge. But **C→A=2** and **A→B=4**, so via A costs **2+4=6**. Update **dist[C][B]=6**. This is why the route is not simply a lookup of direct edges.
+
+### C. PPT p.586 algorithm — original loop order k then i then j
 
 ~~~text
 Algorithm(G)
-for k = 1 to |V|:
-    for i = 1 to |V|:
-        for j = 1 to |V|:
-            if dist[i][k] + dist[k][j] < dist[i][j]:
+for k = 1 to |V| do
+    for i = 1 to |V| do
+        for j = 1 to |V| do
+            if (dist[i][k] + dist[k][j] < dist[i][j]) then
                 dist[i][j] = min(dist[i][j],
                                  dist[i][k] + dist[k][j])
 ~~~
 
-**Why k first?** At each stage k becomes an allowed *intermediate vertex*. For every pair (i,j), compare the direct/previously known route with the one passing through k. Reusing the previous stage's best distances is the dynamic-programming idea.
+**Before the loop:** Initialize dist[i][i]=0, direct edges to their actual weights, other entries to ∞. The PPT describes that initialization on consolidated p.578, rather than writing it inside Algorithm(G). In a real implementation, guard ∞ arithmetic against overflow.
 
-**[SUPPLEMENTARY COMPLETE EXAMPLE]** Directed edges 1→2 weight 3, 2→3 weight −1, 1→3 weight 8. **ASK:** What is the final minimum 1→3 distance? Initially dist[1,3]=8. With k=2, candidate dist[1,2]+dist[2,3]=3−1=**2**, so update to 2. **FINAL:** shortest route 1→2→3, value **2**.
+### D. INITIAL DISTANCE MATRIX — what the first slide table means
 
-**Time O(V³), space O(V²)** for the distance matrix. The method supports negative edges but not meaningful finite shortest paths through a negative cycle. Bellman–Ford returns one source's distances; Floyd–Warshall computes all pairs.
+**D⁽⁰⁾ (no intermediate vertex allowed):**
+
+| From \ To | A | B | C | D | E |
+|---|---:|---:|---:|---:|---:|
+| A | 0 | 4 | ∞ | 5 | ∞ |
+| B | ∞ | 0 | 1 | ∞ | 6 |
+| C | 2 | ∞ | 0 | 3 | ∞ |
+| D | ∞ | ∞ | 1 | 0 | 2 |
+| E | 1 | ∞ | ∞ | 4 | 0 |
+
+**How to read:** Row A/column D is 5 because direct A→D costs5. Row D/column A is ∞ because there is **no direct D→A**. Diagonal entries A→A, B→B etc. start at 0, since staying put costs zero.
+
+### E. FIRST FULL UPDATE — allow paths via A only
+
+**Question:** Which formerly unreachable pairs become reachable by allowing A as an intermediate?
+
+- **C→B via A:** min(∞, C→A 2 + A→B 4)=**6**.
+- **E→B via A:** min(∞, E→A 1 + A→B 4)=**5**.
+- Other entries remain unchanged, because their via-A route is unavailable or not cheaper.
+
+**D⁽ᴬ⁾ after considering A:**
+
+| From \ To | A | B | C | D | E |
+|---|---:|---:|---:|---:|---:|
+| A | 0 | 4 | ∞ | 5 | ∞ |
+| B | ∞ | 0 | 1 | ∞ | 6 |
+| C | 2 | **6** | 0 | 3 | ∞ |
+| D | ∞ | ∞ | 1 | 0 | 2 |
+| E | 1 | **5** | ∞ | 4 | 0 |
+
+The professor asks students to fill the first matrix using the formula and then repeat for all five candidate vertices. **A matrix per k** makes intermediate calculations auditable.
+
+### F. REMAINING FOUR MATRICES, checked from the original slide edges
+
+**D⁽ᴮ⁾ (after allowing A and B):**
+
+| From \ To | A | B | C | D | E |
+|---|---:|---:|---:|---:|---:|
+| A | 0 | 4 | **5** | 5 | **10** |
+| B | ∞ | 0 | 1 | ∞ | 6 |
+| C | 2 | 6 | 0 | 3 | **12** |
+| D | ∞ | ∞ | 1 | 0 | 2 |
+| E | 1 | 5 | **6** | 4 | 0 |
+
+**Explanation of two changes:** A→C becomes **A→B→C** cost4+1=5. C→E can go C→A→B→E for 2+4+6=12 using allowed intermediates A and B.
+
+**D⁽ᶜ⁾ (after allowing A,B,C):**
+
+| From \ To | A | B | C | D | E |
+|---|---:|---:|---:|---:|---:|
+| A | 0 | 4 | 5 | 5 | 10 |
+| B | **3** | 0 | 1 | **4** | 6 |
+| C | 2 | 6 | 0 | 3 | 12 |
+| D | **3** | **7** | 1 | 0 | 2 |
+| E | 1 | 5 | 6 | 4 | 0 |
+
+**Why B→A becomes 3:** Via C: B→C=1 and C→A=2, so 1+2=3. **Why B→D=4:** via C, 1+3=4. **Why D→B=7:** via C, D→C=1 and C→B=6, total7.
+
+**D⁽ᴰ⁾ (after allowing A,B,C,D):**
+
+| From \ To | A | B | C | D | E |
+|---|---:|---:|---:|---:|---:|
+| A | 0 | 4 | 5 | 5 | **7** |
+| B | 3 | 0 | 1 | 4 | 6 |
+| C | 2 | 6 | 0 | 3 | **5** |
+| D | 3 | 7 | 1 | 0 | 2 |
+| E | 1 | 5 | **5** | 4 | 0 |
+
+**Important class answer:** A→E was 10 via A→B→E. Routing via D gives **A→D→E =5+2=7**, so change 10→7. Also C→E improves from12 to **C→D→E=3+2=5**.
+
+**D⁽ᴱ⁾ (after allowing all A,B,C,D,E):**
+
+| From \ To | A | B | C | D | E |
+|---|---:|---:|---:|---:|---:|
+| A | 0 | 4 | 5 | 5 | **7** |
+| B | 3 | 0 | 1 | 4 | 6 |
+| C | 2 | 6 | 0 | 3 | 5 |
+| D | 3 | 7 | 1 | 0 | 2 |
+| E | 1 | 5 | 5 | 4 | 0 |
+
+**E adds no further improvements**, so this is the **FINAL ANSWER**. The five intermediate matrices above were computed from the supplied graph and agree with the slide sequence.
+
+### G. TWO FINAL-PATH CHECKS and directed-graph warning
+
+- **A→E = 7** via **A→D→E = 5+2=7**.
+- **E→A = 1** via the direct edge E→A.
+- They are **not equal**: the graph is directed. Do not reflect entries across the diagonal as if the graph were undirected.
+- **B→D = 4** via B→C→D =1+3=4.
+
+**Compare to Bellman–Ford:** Bellman–Ford (§5.16) gives shortest paths **from one source** and runs in O(VE); Floyd–Warshall gives the entire V×V matrix and runs in **O(V³)** time, with **O(V²)** space for the matrix. It permits negative edge weights but assumes no negative cycle causes undefined shortest routes.
+
+**Exam check:** Explain precisely why A→E becomes 7 during the **D** pass, why C→B becomes 6 during **A** pass, and why E→A can differ from A→E.
 
 ---
 
@@ -2011,9 +2218,9 @@ With the Lomuto scheme, array becomes **[1,5,8,9,10,7]**, pivot 5 is fixed at in
 | Dynamic programming & Fibonacci | PPT pp.65–72; Nov 21 | Covered with recurrence and stored table |
 | 0/1 knapsack DP | PPT pp.92–94; Nov 21 | **Covered**, five-item complete DP table and backtracking, optimum 40 |
 | Bellman–Ford | PPT pp.77–81; Nov 21 | **Covered**, all six edge-relaxation passes and negative-cycle check |
-| Matrix-chain product | PPT pp.73–76 | **PPT-only reference**: not established as orally demonstrated this class |
-| Floyd–Warshall | PPT pp.82–91 | **PPT-only reference**: not established as orally demonstrated this class |
+| Matrix-chain product | Consolidated slides pp.568–571; Nov 27 transcript | **Taught November 27**: full C/K table, optimal cost and split reconstruction |
+| Floyd–Warshall | Consolidated slides pp.577–586; Nov 27 transcript | **Taught November 27**: original five-vertex graph and five update matrices |
 
 **Source issues to recognize rather than memorize:** PPT p.13 calls a 160-value 0/1 selection optimal although value 240 is achievable; p.17 contradicts itself on increasing/decreasing weight; p.31 calls a nine-edge graph eight edges; p.60's first-pivot QuickSort code is not a correct general implementation; p.69 Fibonacci tabulation has inconsistent control flow; p.75 contains an inconsistent matrix dimension term.
 
-**What to study next:** First revise §5.13 and §§5.14–5.16 (the November 21 lecture). Then use §§5.17–5.19 for separate PPT reference problems. Every original question has supplied inputs, algorithms, step-by-step answers and verification. Next lecture material should append to this same master chapter file.
+**What to study next:** First revise §5.13 and §§5.14–5.16 (the November 21 lecture). Then revise §§5.17–5.18 as the November 27 continuation, including original PPT problems and complete answers. Every original question has supplied inputs, algorithms, step-by-step answers and verification. Next lecture material should append to this same master chapter file.
