@@ -22,6 +22,9 @@ The canonical self-contained study notes are organized **by chapter**, not by sc
 
 **[Chapter 12 — SLA Lifecycle, Multi-Tenancy and Cloud-Native Application Development](CHAPTER-12.md)** — November 22 full lecture: detailed SLI/SLO/SLA, five SLA phases, legacy onboarding, multi-tenancy architecture and HRIS tenant data exercise, 12-factor apps, APIs, CI/CD, observability, 25 fully answered questions.
 
+
+**[Chapter 13 — Cloud Trends and Comprehensive Exam Worked Examples](CHAPTER-13.md)** — November 29: evolving cloud workloads; full VIMALA capacity, memory overcommit and buy-versus-rent numerical; AWS component/log matching; Kubernetes Pending Pods; exam guidance and fully answered questions.
+
 ## How to study
 
 Read the chapter **in order**. For each question, read the full problem statement and given data, try answering first, then work through the explanation. Later lecture material on the same chapter should extend **CHAPTER-07.md** instead of creating a separate lecture note.
