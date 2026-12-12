@@ -51,3 +51,5 @@ A growing self-contained master textbook for BITS WILP M.Tech coursework, ground
 
 
 - [Session 16 — Software Engineering for AI Systems](EC2/AI/SESSION-16-Software-Engineering-for-AI-Systems.md): GR4ML, goal-driven requirements, CQRS, eventual consistency, RAG, pipe-and-filter, monoliths and microservices; integrated examination scenarios and true/false practice. All eight post-mid lecture transcripts now covered. Final lecture confirms greater post-mid weightage, true/false and scenario analysis. Original deck printing guidance: up to page 660; follow official rules and revised deck if issued.
+
+- **[Chapter 13 — Cloud Trends and Comprehensive Exam Worked Examples](EC2/Cloud-Computing/CHAPTER-13.md)**: November 29 lecture, complete capacity and cost numerical, AWS diagnosis and Kubernetes scheduling scenarios.
